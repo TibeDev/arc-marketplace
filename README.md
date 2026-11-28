@@ -8,12 +8,9 @@ Arc reads `registry.json` from this repository and downloads plugin files from `
 
 ## Plugins
 
-- [API Tester](plugins/api-tester) — exercises every Arc plugin API feature and logs what worked and failed.
 - [Arc IDE MCP](plugins/arc-ide-mcp) — connect local MCP clients to Arc's workspace and live editor buffers.
-- [Hello World](plugins/hello-world) — sample plugin.
 - [Live Server](plugins/live-server) — preview the current workspace through a local web server.
 - [Media controls](plugins/media-controls) — floating MPRIS media controls with previous, play/pause, next, and player switching.
-- [XAMPP](plugins/xampp) — start or stop the XAMPP stack.
 
 ## For users
 
