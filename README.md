@@ -6,12 +6,6 @@ Arc reads `registry.json` from this repository and downloads plugin files from `
 
 **Plugins are not sandboxed.** They run inside Arc with access to files, processes, terminals, the network, secrets, and MCP. Install only plugins you trust. Every plugin enters through a pull request reviewed by a maintainer.
 
-## Plugins
-
-- [Arc IDE MCP](plugins/arc-ide-mcp) — connect local MCP clients to Arc's workspace and live editor buffers.
-- [Live Server](plugins/live-server) — preview the current workspace through a local web server.
-- [Media controls](plugins/media-controls) — floating MPRIS media controls with previous, play/pause, next, and player switching.
-
 ## For users
 
 Open **Plugins → Marketplace** in Arc, review the author and repository, and confirm the install. Arc verifies each file's SHA-256 checksum before writing it.
