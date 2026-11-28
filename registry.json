@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-11-28T16:53:07.827Z",
+  "plugins": [
+    {
+      "id": "api-tester",
+      "name": "API Tester",
+      "version": "1.0.0",
+      "description": "Exercises every Arc plugin API feature and logs what worked and what failed.",
+      "path": "plugins/api-tester",
+      "files": [
+        {
+          "path": "main.js",
+          "size": 69792,
+          "sha256": "ec4b4b48b618ec91447d63f770ef7051c56edc7d28a7baa4fd45dd74f814428c"
+        },
+        {
+          "path": "plugin.json",
+          "size": 188,
+          "sha256": "f01addb9b0af999ecc086f67f6ce950f24ffe4204f6557caf5e403cd0f1d7ad3"
+        }
+      ]
+    },
+    {
+      "id": "arc-ide-mcp",
+      "name": "Arc IDE MCP",
+      "version": "1.0.0",
+      "description": "Connect local MCP clients to Arc's workspace and live editor buffers.",
+      "path": "plugins/arc-ide-mcp",
+      "files": [
+        {
+          "path": "bridge.py",
+          "size": 3968,
+          "sha256": "889306057d8d8367bcc79d0f3d3de82688d7fa347df10f8fc9faf84b165e4d88"
+        },
+        {
+          "path": "main.js",
+          "size": 10242,
+          "sha256": "e6ed6486c1b37b2e4a8092866022d789adbbc2f313f50f5339d85441b61c2cf8"
+        },
+        {
+          "path": "plugin.json",
+          "size": 183,
+          "sha256": "9f8315007fe1607717901a33a69313020c6c0eeb2300cf56a513b9485a6580ad"
+        }
+      ]
+    },
+    {
+      "id": "hello-world",
+      "name": "Hello World",
+      "version": "1.0.0",
+      "description": "A sample Arc plugin that adds a greeting command.",
+      "author": "Arc",
+      "repository": "https://github.com/TibeDev/arc-plugins",
+      "path": "plugins/hello-world",
+      "files": [
+        {
+          "path": "icon.svg",
+          "size": 251,
+          "sha256": "dcca048d0ae8a0d2658696901f5e178b4f7e9349b376e0617614f7dd932f1fd3"
+        },
+        {
+          "path": "main.js",
+          "size": 172,
+          "sha256": "2819aab8c10a0b0410ee0798cb785cbbe373614f6949f01f6a9fd75339297bf4"
+        },
+        {
+          "path": "plugin.json",
+          "size": 285,
+          "sha256": "742f63becc14e97a24f195b877a78b2c78f54db1ac81f7ca7a52fb763fdf5e23"
+        }
+      ],
+      "tags": [
+        "sample"
+      ],
+      "icon": "icon.svg"
+    },
+    {
+      "id": "live-server",
+      "name": "Live Server",
+      "version": "1.0.1",
+      "description": "Preview the current workspace through a local web server.",
+      "path": "plugins/live-server",
+      "files": [
+        {
+          "path": "main.js",
+          "size": 1689,
+          "sha256": "dd2f2cf0d4fc5bd22753ab133df2fb6efcc056e1634f0dbe4e4868b8aaaadf88"
+        },
+        {
+          "path": "plugin.json",
+          "size": 171,
+          "sha256": "f9c6119386494f4311536fd498888649aef725c4e67b722a391151282636d9ed"
+        }
+      ]
+    },
+    {
+      "id": "media-controls",
+      "name": "Media controls",
+      "version": "1.0.0",
+      "description": "Floating MPRIS media controls with previous, play/pause, next, and player switching.",
+      "path": "plugins/media-controls",
+      "files": [
+        {
+          "path": "main.js",
+          "size": 23241,
+          "sha256": "07bcc3bd825978899da50bc5b07f0c32ce6436bf86d9734ec66463a5a4e062eb"
+        },
+        {
+          "path": "plugin.json",
+          "size": 204,
+          "sha256": "0b1c92f378bc86228b624271c2adcc68527e1a1567f9758b60b38b000acb256a"
+        }
+      ]
+    },
+    {
+      "id": "xampp",
+      "name": "XAMPP",
+      "version": "1.0.0",
+      "description": "Start or stop the XAMPP stack.",
+      "path": "plugins/xampp",
+      "files": [
+        {
+          "path": "main.js",
+          "size": 398,
+          "sha256": "33382425946ed41536cda63eea85adeb651b6a87908f50f0a6da88466b53e7a2"
+        },
+        {
+          "path": "plugin.json",
+          "size": 132,
+          "sha256": "b519992a53c9bf4b72b00a766a88e76ac100ff73351a350cced5d152941a956a"
+        }
+      ]
+    }
+  ]
+}

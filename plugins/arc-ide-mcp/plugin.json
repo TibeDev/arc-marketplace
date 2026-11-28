@@ -1,0 +1,7 @@
+{
+  "id": "arc-ide-mcp",
+  "name": "Arc IDE MCP",
+  "version": "1.0.0",
+  "description": "Connect local MCP clients to Arc's workspace and live editor buffers.",
+  "main": "main.js"
+}
