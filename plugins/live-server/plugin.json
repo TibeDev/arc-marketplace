@@ -1,7 +1,13 @@
 {
   "id": "live-server",
   "name": "Live Server",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Preview the current workspace through a local web server.",
-  "main": "main.js"
+  "main": "main.js",
+  "tags": [
+    "development",
+    "server",
+    "preview"
+  ],
+  "icon": "icon.svg"
 }

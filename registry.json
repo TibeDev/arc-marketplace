@@ -1,11 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-28T16:55:46.946Z",
+  "generatedAt": "2026-11-29T13:21:08.417Z",
   "plugins": [
     {
       "id": "arc-ide-mcp",
+      "type": "plugin",
       "name": "Arc IDE MCP",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Connect local MCP clients to Arc's workspace and live editor buffers.",
       "path": "plugins/arc-ide-mcp",
       "files": [
@@ -15,24 +16,104 @@
           "sha256": "889306057d8d8367bcc79d0f3d3de82688d7fa347df10f8fc9faf84b165e4d88"
         },
         {
+          "path": "icon.svg",
+          "size": 300,
+          "sha256": "0a5af03509c57467c2416f54ee7abf011b1b9231a7df2bcb392d67aa96fb9b54"
+        },
+        {
           "path": "main.js",
           "size": 10242,
           "sha256": "e6ed6486c1b37b2e4a8092866022d789adbbc2f313f50f5339d85441b61c2cf8"
         },
         {
           "path": "plugin.json",
-          "size": 183,
-          "sha256": "9f8315007fe1607717901a33a69313020c6c0eeb2300cf56a513b9485a6580ad"
+          "size": 262,
+          "sha256": "26775d96b245fb7a62fdf622d05c019501b4740c93b4ee8e1f6f4ea82671b09e"
         }
+      ],
+      "tags": [
+        "ai",
+        "integration",
+        "mcp"
+      ],
+      "icon": "icon.svg"
+    },
+    {
+      "id": "coffee",
+      "type": "theme",
+      "name": "Coffee",
+      "version": "1.0.0",
+      "description": "Warm roasted browns with amber accents.",
+      "author": "Arc",
+      "path": "themes/coffee",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 973,
+          "sha256": "3722b1feb46f548de0fb3b7736926e0e5384192e783ea1fabaa85d2ec78c5536"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "warm"
+      ]
+    },
+    {
+      "id": "cyberpunk-neo",
+      "type": "theme",
+      "name": "Cyberpunk neo",
+      "version": "1.0.0",
+      "description": "Neon cyan and magenta across a deep blue-black editor.",
+      "author": "Arc",
+      "path": "themes/cyberpunk-neo",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 1004,
+          "sha256": "96af07c1b5de0fa05c46bb288f8633773728ad1825bb28cd19647c944283ffad"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "neon"
+      ]
+    },
+    {
+      "id": "dark",
+      "type": "theme",
+      "name": "Dark",
+      "version": "1.0.0",
+      "description": "Muted neutral dark theme with soft blue accents.",
+      "author": "Arc",
+      "path": "themes/dark",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 983,
+          "sha256": "d34050d6c267b83a1c107cff9a58569d5edf505e2e94a4c037dfa06fdc2e904f"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "minimal"
       ]
     },
     {
       "id": "live-server",
+      "type": "plugin",
       "name": "Live Server",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Preview the current workspace through a local web server.",
       "path": "plugins/live-server",
       "files": [
+        {
+          "path": "icon.svg",
+          "size": 221,
+          "sha256": "d844c62118749cd8812540350a3b46e8f0fd30a91327b9e5458b9335f5262188"
+        },
         {
           "path": "main.js",
           "size": 1689,
@@ -40,18 +121,30 @@
         },
         {
           "path": "plugin.json",
-          "size": 171,
-          "sha256": "f9c6119386494f4311536fd498888649aef725c4e67b722a391151282636d9ed"
+          "size": 258,
+          "sha256": "f45e68e09ccc7b2107caf008388bc000df2fb0b4e68352121a2a649921d0251e"
         }
-      ]
+      ],
+      "tags": [
+        "development",
+        "server",
+        "preview"
+      ],
+      "icon": "icon.svg"
     },
     {
       "id": "media-controls",
+      "type": "plugin",
       "name": "Media controls",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Floating MPRIS media controls with previous, play/pause, next, and player switching.",
       "path": "plugins/media-controls",
       "files": [
+        {
+          "path": "icon.svg",
+          "size": 241,
+          "sha256": "b0c851919731f4dad944244d714288994b0bdbfe013549ef643238e2e5c6d8f0"
+        },
         {
           "path": "main.js",
           "size": 23241,
@@ -59,10 +152,15 @@
         },
         {
           "path": "plugin.json",
-          "size": 204,
-          "sha256": "0b1c92f378bc86228b624271c2adcc68527e1a1567f9758b60b38b000acb256a"
+          "size": 271,
+          "sha256": "c05291866b030bc0143cc39295589aa65e313ad85adc8d160b94ee5f21025740"
         }
-      ]
+      ],
+      "tags": [
+        "media",
+        "utility"
+      ],
+      "icon": "icon.svg"
     }
   ]
 }

@@ -12,6 +12,13 @@ Arc plugins run unsandboxed with the full Arc plugin API: files, processes, term
 
 CI runs `node scripts/build-registry.mjs --check` and the validator tests. A pull request must pass both.
 
+## Add a theme
+
+1. Create `themes/<id>/theme.json`. The folder name must equal the theme `id`.
+2. Include `id`, `name`, and a `colors` object with at least: `background`, `editor`, `text`, `border`, `sidebar`, `raised`, `muted`, `secondaryText`, `selected`, `hover`.
+3. Optional keys: `version`, `description`, `author`, `tags`.
+4. Run `node scripts/build-registry.mjs` and commit the regenerated `registry.json`.
+
 ## Update a plugin
 
 Change `version` in `plugin.json`, run `node scripts/build-registry.mjs`, and commit both files. Arc shows the update when the installed version is lower.

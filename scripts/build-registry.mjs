@@ -58,6 +58,86 @@ function validateManifest(value, label) {
   };
 }
 
+const THEME_CORE_COLORS = [
+  "background", "editor", "text", "border", "sidebar", "raised", "muted",
+  "secondaryText", "selected", "hover",
+];
+
+function validateTheme(value, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be a JSON object.`);
+  const id = value.id;
+  if (typeof id !== "string" || !ID_PATTERN.test(id)) throw new Error(`${label} id is invalid.`);
+  if (typeof value.name !== "string" || !value.name.trim()) throw new Error(`${label} name is required.`);
+  if (value.version !== undefined && (typeof value.version !== "string" || !value.version.trim())) {
+    throw new Error(`${label} version must be a non-empty string.`);
+  }
+  if (value.description !== undefined && (typeof value.description !== "string" || !value.description.trim())) {
+    throw new Error(`${label} description must be a non-empty string.`);
+  }
+  if (value.author !== undefined && (typeof value.author !== "string" || !value.author.trim())) {
+    throw new Error(`${label} author must be a non-empty string.`);
+  }
+  if (value.tags !== undefined && (!Array.isArray(value.tags) || value.tags.some((tag) => typeof tag !== "string" || !tag.trim()))) {
+    throw new Error(`${label} tags must be an array of non-empty strings.`);
+  }
+  if (!value.colors || typeof value.colors !== "object" || Array.isArray(value.colors)) {
+    throw new Error(`${label} colors must be an object.`);
+  }
+  if (THEME_CORE_COLORS.some((key) => typeof value.colors[key] !== "string")) {
+    throw new Error(`${label} colors must include ${THEME_CORE_COLORS.join(", ")}.`);
+  }
+  return {
+    id,
+    name: value.name.trim(),
+    version: value.version?.trim() ?? "1.0.0",
+    description: value.description?.trim() ?? `${value.name.trim()} color theme.`,
+    ...(value.author === undefined ? {} : { author: value.author.trim() }),
+    ...(value.tags === undefined ? {} : { tags: value.tags.map((tag) => tag.trim()) }),
+  };
+}
+
+async function collectFiles(folder, label, required, icon) {
+  const listed = await listFiles(folder);
+  const files = [];
+  let total = 0;
+  for (const file of listed) {
+    assertSafePath(file.relative, `${label}/${file.relative}`);
+    const info = await stat(file.full);
+    if (info.size > MAX_FILE_BYTES) throw new Error(`${label}/${file.relative} exceeds the 2 MB file limit.`);
+    const bytes = await readFile(file.full);
+    total += bytes.length;
+    files.push({ path: file.relative, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+  }
+  files.sort((a, b) => a.path.localeCompare(b.path));
+  if (files.length > MAX_FILES) throw new Error(`${label} exceeds the ${MAX_FILES} file limit.`);
+  if (total > MAX_TOTAL_BYTES) throw new Error(`${label} exceeds the 5 MB size limit.`);
+  const paths = new Set(files.map((file) => file.path));
+  for (const name of required) {
+    if (!paths.has(name)) throw new Error(`${label} is missing ${name}.`);
+  }
+  if (icon !== undefined && !paths.has(icon)) throw new Error(`${label} icon is not listed in the files.`);
+  return files;
+}
+
+async function buildThemeEntry(themesDirectory, directoryName) {
+  const folder = path.join(themesDirectory, directoryName);
+  const label = `themes/${directoryName}`;
+  const theme = validateTheme(JSON.parse(await readFile(path.join(folder, "theme.json"), "utf8")), `${label}/theme.json`);
+  if (theme.id !== directoryName) throw new Error(`${label} folder name must match theme ID "${theme.id}".`);
+  const files = await collectFiles(folder, label, ["theme.json"]);
+  return {
+    id: theme.id,
+    type: "theme",
+    name: theme.name,
+    version: theme.version,
+    description: theme.description,
+    ...(theme.author === undefined ? {} : { author: theme.author }),
+    path: `themes/${theme.id}`,
+    files,
+    ...(theme.tags === undefined ? {} : { tags: theme.tags }),
+  };
+}
+
 async function listFiles(directory, prefix = "") {
   const entries = await readdir(directory, { withFileTypes: true });
   const files = [];
@@ -83,29 +163,11 @@ async function buildEntry(pluginsDirectory, directoryName) {
   const manifest = validateManifest(JSON.parse(await readFile(manifestPath, "utf8")), `${label}/plugin.json`);
   if (manifest.id !== directoryName) throw new Error(`${label} folder name must match plugin ID "${manifest.id}".`);
 
-  const listed = await listFiles(folder);
-  const files = [];
-  let total = 0;
-  for (const file of listed) {
-    assertSafePath(file.relative, `${label}/${file.relative}`);
-    const info = await stat(file.full);
-    if (info.size > MAX_FILE_BYTES) throw new Error(`${label}/${file.relative} exceeds the 2 MB file limit.`);
-    const bytes = await readFile(file.full);
-    total += bytes.length;
-    files.push({ path: file.relative, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
-  }
-  files.sort((a, b) => a.path.localeCompare(b.path));
-  if (files.length > MAX_FILES) throw new Error(`${label} exceeds the ${MAX_FILES} file limit.`);
-  if (total > MAX_TOTAL_BYTES) throw new Error(`${label} exceeds the 5 MB plugin size limit.`);
-  const paths = new Set(files.map((file) => file.path));
-  if (!paths.has("plugin.json")) throw new Error(`${label} is missing plugin.json.`);
-  if (!paths.has("main.js")) throw new Error(`${label} is missing main.js.`);
-  if (manifest.icon !== undefined && !paths.has(manifest.icon)) {
-    throw new Error(`${label} icon is not listed in the plugin files.`);
-  }
+  const files = await collectFiles(folder, label, ["plugin.json", "main.js"], manifest.icon);
 
   return {
     id: manifest.id,
+    type: "plugin",
     name: manifest.name,
     version: manifest.version,
     description: manifest.description,
@@ -127,20 +189,34 @@ async function readExistingRegistry(registryPath) {
 }
 
 export async function buildRegistry(root = ROOT) {
+  const listDirectories = async (parent) => {
+    try {
+      return (await readdir(parent, { withFileTypes: true }))
+        .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
+        .map((entry) => entry.name)
+        .sort();
+    } catch (error) {
+      if (error?.code === "ENOENT") return [];
+      throw error;
+    }
+  };
   const pluginsDirectory = path.join(root, "plugins");
-  const directoryNames = (await readdir(pluginsDirectory, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
-    .map((entry) => entry.name)
-    .sort();
+  const themesDirectory = path.join(root, "themes");
   const plugins = [];
   const ids = new Set();
-  for (const directoryName of directoryNames) {
+  for (const directoryName of await listDirectories(pluginsDirectory)) {
     const entry = await buildEntry(pluginsDirectory, directoryName);
-    if (ids.has(entry.id)) throw new Error(`Duplicate plugin ID "${entry.id}".`);
+    if (ids.has(entry.id)) throw new Error(`Duplicate entry ID "${entry.id}".`);
     ids.add(entry.id);
     plugins.push(entry);
   }
-  plugins.sort((a, b) => a.id.localeCompare(b.id));
+  for (const directoryName of await listDirectories(themesDirectory)) {
+    const entry = await buildThemeEntry(themesDirectory, directoryName);
+    if (ids.has(entry.id)) throw new Error(`Duplicate entry ID "${entry.id}".`);
+    ids.add(entry.id);
+    plugins.push(entry);
+  }
+  plugins.sort((a, b) => a.id.localeCompare(b.id) || a.type.localeCompare(b.type));
 
   const registryPath = path.join(root, "registry.json");
   const existing = await readExistingRegistry(registryPath);

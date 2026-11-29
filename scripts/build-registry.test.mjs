@@ -73,6 +73,40 @@ test("rejects an oversized file", async (t) => {
   await assert.rejects(() => buildRegistry(root), /2 MB file limit/);
 });
 
+test("builds theme entries with shared file checksums", async (t) => {
+  const root = await makeRoot();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = path.join(root, "themes", "coffee");
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, "theme.json"), JSON.stringify({
+    id: "coffee",
+    name: "Coffee",
+    colors: { background: "#111111", editor: "#111111", text: "#eeeeee", border: "#222222", sidebar: "#111111", raised: "#222222", muted: "#888888", secondaryText: "#bbbbbb", selected: "#333333", hover: "#222222" },
+  }));
+
+  const registry = await buildRegistry(root);
+  assert.equal(registry.plugins.length, 1);
+  assert.deepEqual(registry.plugins[0], {
+    id: "coffee",
+    type: "theme",
+    name: "Coffee",
+    version: "1.0.0",
+    description: "Coffee color theme.",
+    path: "themes/coffee",
+    files: registry.plugins[0].files,
+  });
+  assert.deepEqual(registry.plugins[0].files.map((file) => file.path), ["theme.json"]);
+});
+
+test("rejects a theme without core colors", async (t) => {
+  const root = await makeRoot();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const directory = path.join(root, "themes", "broken");
+  await mkdir(directory, { recursive: true });
+  await writeFile(path.join(directory, "theme.json"), JSON.stringify({ id: "broken", name: "Broken", colors: {} }));
+  await assert.rejects(() => buildRegistry(root), /colors must include/);
+});
+
 test("reuses generatedAt when plugins are unchanged", async (t) => {
   const root = await makeRoot();
   t.after(() => rm(root, { recursive: true, force: true }));
