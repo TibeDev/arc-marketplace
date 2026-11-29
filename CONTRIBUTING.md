@@ -6,7 +6,7 @@ Arc plugins run unsandboxed with the full Arc plugin API: files, processes, term
 
 1. Create `plugins/<id>/` with `plugin.json`, `main.js`, and optional assets. The folder name must equal the plugin `id`.
 2. Use the plugin ID rules: 2–64 lowercase letters, numbers, dots, underscores, or hyphens.
-3. Add optional marketplace metadata to `plugin.json`: `author`, `repository`, `tags`, and `icon`. Unknown fields are ignored by Arc.
+3. Add optional marketplace metadata to `plugin.json`: `author`, `repository`, `tags`, `icon`, or `iconGlyph` + `iconColor`. Unknown fields are ignored by Arc.
 4. Run `node scripts/build-registry.mjs`.
 5. Commit the regenerated `registry.json` with your plugin.
 
@@ -39,7 +39,7 @@ Change `version` in `plugin.json`, run `node scripts/build-registry.mjs`, and co
 }
 ```
 
-`main` must be `main.js`. `icon` must be SVG, PNG, or WebP, must be listed in the generated registry files, and must be relative. README files are not installed by Arc.
+`main` must be `main.js`. `icon` must be SVG, PNG, or WebP, must be listed in the generated registry files, and must be relative. Alternatively use `iconGlyph` (1–8 non-whitespace Nerd Font characters) with optional `iconColor` hex. README files are not installed by Arc.
 
 Limits: 100 files, 2 MB per file, 5 MB per plugin.
 

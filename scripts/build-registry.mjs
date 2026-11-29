@@ -43,6 +43,17 @@ function validateManifest(value, label) {
   if (value.icon !== undefined && !ICON_PATTERN.test(value.icon)) {
     throw new Error(`${label} icon must be SVG, PNG, or WebP.`);
   }
+  const iconGlyph = typeof value.iconGlyph === "string" ? value.iconGlyph.trim() : undefined;
+  if (iconGlyph !== undefined && (!iconGlyph || [...iconGlyph].length > 8 || /\s/.test(iconGlyph))) {
+    throw new Error(`${label} iconGlyph must be 1–8 non-whitespace characters.`);
+  }
+  const iconColor = typeof value.iconColor === "string" ? value.iconColor.trim() : undefined;
+  if (iconColor !== undefined) {
+    if (!/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(iconColor)) {
+      throw new Error(`${label} iconColor must be a hex color.`);
+    }
+    if (iconGlyph === undefined) throw new Error(`${label} iconColor requires iconGlyph.`);
+  }
   if (value.tags !== undefined && (!Array.isArray(value.tags) || value.tags.some((tag) => typeof tag !== "string" || !tag.trim()))) {
     throw new Error(`${label} tags must be an array of non-empty strings.`);
   }
@@ -54,6 +65,8 @@ function validateManifest(value, label) {
     ...(value.author === undefined ? {} : { author: value.author.trim() }),
     ...(value.repository === undefined ? {} : { repository: value.repository.trim() }),
     ...(value.icon === undefined ? {} : { icon: value.icon }),
+    ...(iconGlyph === undefined ? {} : { iconGlyph }),
+    ...(iconColor === undefined ? {} : { iconColor }),
     ...(value.tags === undefined ? {} : { tags: value.tags.map((tag) => tag.trim()) }),
   };
 }
@@ -177,6 +190,8 @@ async function buildEntry(pluginsDirectory, directoryName) {
     files,
     ...(manifest.tags === undefined ? {} : { tags: manifest.tags }),
     ...(manifest.icon === undefined ? {} : { icon: manifest.icon }),
+    ...(manifest.iconGlyph === undefined ? {} : { iconGlyph: manifest.iconGlyph }),
+    ...(manifest.iconColor === undefined ? {} : { iconColor: manifest.iconColor }),
   };
 }
 

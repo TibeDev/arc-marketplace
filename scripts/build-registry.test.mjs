@@ -98,6 +98,22 @@ test("builds theme entries with shared file checksums", async (t) => {
   assert.deepEqual(registry.plugins[0].files.map((file) => file.path), ["theme.json"]);
 });
 
+test("builds glyph icons", async (t) => {
+  const root = await makeRoot();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await addPlugin(root, "hello", { ...baseManifest("hello"), iconGlyph: "\ue712", iconColor: "#61afef" }, { "main.js": "" });
+  const registry = await buildRegistry(root);
+  assert.equal(registry.plugins[0].iconGlyph, "\ue712");
+  assert.equal(registry.plugins[0].iconColor, "#61afef");
+});
+
+test("rejects an icon color without a glyph", async (t) => {
+  const root = await makeRoot();
+  t.after(() => rm(root, { recursive: true, force: true }));
+  await addPlugin(root, "hello", { ...baseManifest("hello"), iconColor: "#61afef" }, { "main.js": "" });
+  await assert.rejects(() => buildRegistry(root), /iconColor requires iconGlyph/);
+});
+
 test("rejects a theme without core colors", async (t) => {
   const root = await makeRoot();
   t.after(() => rm(root, { recursive: true, force: true }));
