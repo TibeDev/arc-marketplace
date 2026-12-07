@@ -370,12 +370,13 @@ const CSS = `
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
 .arc-assistant-robot.is-blinking .arc-assistant-eye { transform: scaleY(0.1); }
+/* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
+.arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
+.arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
 .arc-assistant-robot.is-following .arc-assistant-shell { animation: none; transform: rotate(-4deg); }
 .arc-assistant-robot.is-dragging { cursor: grabbing; }
 .arc-assistant-robot.is-dragging .arc-assistant-shell { animation: none; transform: rotate(var(--arc-robot-tilt, 0deg)) scale(1.06); transition: transform 120ms ease-out; }
 
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-shell { width: calc(var(--arc-robot-w) + calc(6 * var(--u))); height: calc(var(--arc-robot-w) + calc(6 * var(--u))); border-radius: 50%; animation: none; transform: rotate(-6deg); }
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-ring { opacity: 1; animation: arc-assistant-listen 1.3s ease-out infinite; }
 .arc-assistant-robot[data-mood="listen"] .arc-assistant-eyes { gap: calc(9 * var(--u)); }
 .arc-assistant-robot[data-mood="listen"] .arc-assistant-eye { width: calc(10 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; }
 .arc-assistant-robot[data-mood="think"] .arc-assistant-shell { border-radius: 26%; transform: rotate(45deg) scale(0.9); animation: none; }
@@ -392,20 +393,30 @@ const CSS = `
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(2 * var(--u)); }
 
-/* While listening the robot follows the voice: --arc-voice (0..1) grows the body, eyes, and ring. */
+/* While listening the robot is a living blob that grows with the voice: --arc-voice is the mic level, 0..1. */
 .arc-assistant-robot[data-mood="listen"] .arc-assistant-shell {
-  width: calc(var(--arc-robot-w) + (6 + 10 * var(--arc-voice, 0)) * var(--u));
-  height: calc(var(--arc-robot-w) + (6 - 3 * var(--arc-voice, 0)) * var(--u));
-  transform: rotate(calc(-6deg + 10deg * var(--arc-voice, 0)));
-  transition: width 90ms ease-out, height 90ms ease-out, transform 120ms ease-out, border-radius 420ms var(--ease-standard);
+  width: calc(var(--arc-robot-w) + 6 * var(--u));
+  height: calc(var(--arc-robot-w) + 6 * var(--u));
+  animation: arc-assistant-listen-morph 2.8s ease-in-out infinite;
+  transform: scale(calc(1 + 0.32 * var(--arc-voice, 0)));
+  transition: transform 90ms ease-out, width 420ms var(--ease-standard), height 420ms var(--ease-standard);
 }
 .arc-assistant-robot[data-mood="listen"] .arc-assistant-eye {
-  height: calc((12 + 6 * var(--arc-voice, 0)) * var(--u));
+  height: calc((12 + 4 * var(--arc-voice, 0)) * var(--u));
   transition: height 90ms ease-out, width 420ms var(--ease-standard), border-radius 420ms var(--ease-standard);
 }
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-ring { inset: calc((-6 - 10 * var(--arc-voice, 0)) * var(--u)); opacity: calc(0.35 + 0.65 * var(--arc-voice, 0)); animation: none; transition: inset 90ms ease-out, opacity 90ms ease-out; }
 @keyframes arc-assistant-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@keyframes arc-assistant-listen { 0% { transform: scale(0.92); opacity: 0.9; } 100% { transform: scale(1.22); opacity: 0; } }
+@keyframes arc-assistant-morph {
+  0%, 100% { border-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; }
+  33% { border-radius: 52% 48% 60% 40% / 52% 48% 52% 48%; }
+  66% { border-radius: 62% 38% 48% 52% / 42% 58% 46% 54%; }
+}
+@keyframes arc-assistant-listen-morph {
+  0%, 100% { border-radius: 54% 46% 50% 50% / 48% 54% 46% 52%; }
+  25% { border-radius: 46% 54% 58% 42% / 56% 44% 54% 46%; }
+  50% { border-radius: 58% 42% 44% 56% / 44% 58% 42% 56%; }
+  75% { border-radius: 48% 52% 56% 44% / 54% 46% 58% 42%; }
+}
 @keyframes arc-assistant-scan { 0%, 100% { transform: rotate(-45deg) translateX(-2px); } 50% { transform: rotate(-45deg) translateX(2px); } }
 @keyframes arc-assistant-bounce { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.92); } }
 @keyframes arc-assistant-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
