@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-07T10:57:37.065Z",
+  "generatedAt": "2026-12-07T11:00:40.936Z",
   "plugins": [
     {
       "id": "arc-assistant",
       "type": "plugin",
       "name": "Arc Assistant",
-      "version": "0.8.4",
+      "version": "0.8.5",
       "description": "A floating robot assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider.",
       "author": "Arc",
       "repository": "https://github.com/TibeDev/arc-marketplace",
@@ -19,13 +19,13 @@
         },
         {
           "path": "main.js",
-          "size": 135194,
-          "sha256": "a542e449dd2a1105aa55efc877d3856b203c0a760ef16d045807292ad419cc96"
+          "size": 135894,
+          "sha256": "23c7acc2530eb94f7bae245c759f2d939ef83ea5f4f1edaf3e0cc4a3eca90961"
         },
         {
           "path": "plugin.json",
           "size": 420,
-          "sha256": "ce496f2501331415ce195aeedf182bf581d7509770c930aba551630521b4046c"
+          "sha256": "ad411af58217b23e1a232895d2f92e523490092b44f37d6bdf9f078cabd784b9"
         }
       ],
       "tags": [
