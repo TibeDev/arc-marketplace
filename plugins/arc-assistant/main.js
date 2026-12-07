@@ -383,17 +383,14 @@ const CSS = `
 }
 .arc-assistant-eyes {
   display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u));
-  transform: translate3d(calc(var(--arc-eye-look-x, 0) * var(--u)), calc(var(--arc-eye-look-y, 0) * var(--u)), 0);
+  transform: perspective(calc(48 * var(--u))) translate3d(calc(var(--arc-eye-look-x, 0) * var(--u)), calc(var(--arc-eye-look-y, 0) * var(--u)), 0) rotateX(calc(var(--arc-eye-tilt-x, 0) * 1deg)) rotateY(calc(var(--arc-eye-tilt-y, 0) * 1deg));
   transition: transform 120ms ease-out, gap 420ms var(--ease-standard);
 }
 .arc-assistant-eye {
   width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
-.arc-assistant-eye:first-child { transform: rotate(-4deg); }
-.arc-assistant-eye:last-child { transform: rotate(4deg); }
-.arc-assistant-robot.is-blinking .arc-assistant-eye:first-child { transform: rotate(-4deg) scaleY(0.1); }
-.arc-assistant-robot.is-blinking .arc-assistant-eye:last-child { transform: rotate(4deg) scaleY(0.1); }
+.arc-assistant-robot.is-blinking .arc-assistant-eye { transform: scaleY(0.1); }
 /* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
 .arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
 .arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
@@ -412,8 +409,6 @@ const CSS = `
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-eye:first-child { transform: rotate(20deg); }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-eye:last-child { transform: rotate(-20deg); }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.2 * var(--u)); }
 
@@ -845,6 +840,8 @@ export function activate(api) {
   const resetEyeLook = () => {
     robot.style.setProperty("--arc-eye-look-x", "0");
     robot.style.setProperty("--arc-eye-look-y", "0");
+    robot.style.setProperty("--arc-eye-tilt-x", "0");
+    robot.style.setProperty("--arc-eye-tilt-y", "0");
   };
   const setMood = (next, { revertAfter } = {}) => {
     mood = next;
@@ -877,8 +874,11 @@ export function activate(api) {
       const reach = Math.min(1, distance / 240);
       const nx = dx / distance;
       const ny = dy / distance;
+      const tilt = 10 * reach;
       robot.style.setProperty("--arc-eye-look-x", (nx * 3.2 * reach).toFixed(2));
       robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * reach).toFixed(2));
+      robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
+      robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
     });
   };
   const onPointerMove = (event) => {
