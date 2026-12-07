@@ -57,7 +57,8 @@ export const INSTRUCTIONS = [
   "Read before you write. Propose code changes with arc_apply_edit so the user sees a diff and can apply or cancel it.",
   "When the target file, selection, or intent is ambiguous, ask one short question (arc_ask_user, or a plain reply) instead of guessing.",
   "Never claim an action succeeded unless the tool result says it did. A denied tool means the user said no: do not retry it.",
-  "Keep answers short and friendly. Use fenced code blocks for code.",
+  "When you finish a task, reply with one short, friendly sentence of at most eight words that says what you did, and vary the wording. Add more only when something needs the user's attention.",
+  "When the user asks a question, answer it as fully as it needs, but stay concise. Use fenced code blocks for code.",
 ].join("\n");
 
 // ---------- Pure helpers (exported for tests) ----------
@@ -228,6 +229,18 @@ export function chatRecap(messages, limit = RECAP_CHARS) {
     used += line.length;
   }
   return lines.length ? `[Earlier in this conversation]\n${lines.join("\n\n")}\n[End of earlier messages]` : "";
+}
+
+const DONE_REPLIES = ["Done!", "All set.", "That's done.", "Finished."];
+
+/** What the speech bubble shows. After an action, a long reply shrinks to its first short sentence, or a short done line. */
+export function bubbleSummary(reply, acted, pick = 0) {
+  const text = String(reply ?? "").trim();
+  const done = DONE_REPLIES[Math.abs(pick) % DONE_REPLIES.length];
+  if (!text) return done;
+  if (!acted || text.length <= 80) return text;
+  const first = text.split(/\n/)[0].match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text.split(/\n/)[0];
+  return first.length <= 80 && !first.includes("```") ? first : done;
 }
 
 export function chatTitle(text) {
@@ -1113,6 +1126,7 @@ export function activate(api) {
   let running = false;
   let runChatId = null;
   let runReply = "";
+  let runActed = false;
   const mcpAttached = new Set();
   const permissionMode = () => (config().autoMode ? "yolo" : "supervised");
 
@@ -1182,19 +1196,16 @@ export function activate(api) {
         runChatId = null;
         setBubbleStatus(null);
         const reply = runReply.trim();
+        const acted = runActed;
         runReply = "";
+        runActed = false;
         if (run.status === "failed" && !reply) {
           setMood("error", { revertAfter: 4000 });
           bubbleReply(FAILED_REPLY);
-        } else if (reply) {
+        } else if (reply || run.status !== "stopped") {
           setMood("happy", { revertAfter: 1400 });
-          bubbleReply(reply);
-        } else if (run.status === "stopped") {
-          if (!pendingCards()) hideBubble();
-        } else {
-          setMood("happy", { revertAfter: 1400 });
-          bubbleReply("Done.");
-        }
+          bubbleReply(bubbleSummary(reply, acted, Date.now()));
+        } else if (!pendingCards()) hideBubble();
         scheduleBubbleHide();
       },
       onApproval: (approval) => renderProviderApproval(approval),
@@ -1271,6 +1282,7 @@ export function activate(api) {
     recordMessage(chat.id, userMessage);
     resetBubble();
     runReply = "";
+    runActed = false;
     setBubbleStatus(typing());
     setMood("think");
     try {
@@ -1481,6 +1493,7 @@ export function activate(api) {
   });
 
   const audit = (name, target, outcome) => {
+    if (outcome === "done") runActed = true;
     logActivity(`${name.replace(/^arc_/, "").replaceAll("_", " ")}${target ? ` · ${target}` : ""} · ${outcome}`, outcome === "failed" ? "error" : "info");
   };
 

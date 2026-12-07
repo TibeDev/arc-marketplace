@@ -189,3 +189,27 @@ describe("arc assistant creation", () => {
   });
 });
 
+describe("arc assistant bubble summary", () => {
+  it("keeps answers to questions whole", () => {
+    const answer = "This function parses the config file. It reads JSON, fills defaults, and throws when a required key is missing.";
+    expect(assistant.bubbleSummary(answer, false)).toBe(answer);
+  });
+
+  it("keeps a short reply after an action", () => {
+    expect(assistant.bubbleSummary("Dracula theme is on.", true)).toBe("Dracula theme is on.");
+  });
+
+  it("shrinks a long reply after an action to its first sentence", () => {
+    expect(assistant.bubbleSummary("Created the Dracula theme. I picked purple for keywords, pink for control flow, and green for functions so it matches the original palette.", true)).toBe("Created the Dracula theme.");
+  });
+
+  it("falls back to a short done line", () => {
+    expect(assistant.bubbleSummary("", true, 0)).toBe("Done!");
+    expect(assistant.bubbleSummary("x".repeat(200), true, 1)).toBe("All set.");
+  });
+
+  it("asks the model for short task replies", () => {
+    expect(assistant.INSTRUCTIONS).toContain("at most eight words");
+  });
+});
+
