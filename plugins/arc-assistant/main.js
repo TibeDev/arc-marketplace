@@ -383,7 +383,7 @@ const CSS = `
 }
 .arc-assistant-eyes {
   display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u));
-  transform: perspective(calc(48 * var(--u))) translate3d(calc(var(--arc-eye-look-x, 0) * var(--u)), calc(var(--arc-eye-look-y, 0) * var(--u)), 0) rotateX(calc(var(--arc-eye-tilt-x, 0) * 1deg)) rotateY(calc(var(--arc-eye-tilt-y, 0) * 1deg));
+  transform: translate3d(calc(var(--arc-eye-look-x, 0) * var(--u)), calc(var(--arc-eye-look-y, 0) * var(--u)), 0);
   transition: transform 120ms ease-out, gap 420ms var(--ease-standard);
 }
 .arc-assistant-eye {
@@ -845,8 +845,6 @@ export function activate(api) {
   const resetEyeLook = () => {
     robot.style.setProperty("--arc-eye-look-x", "0");
     robot.style.setProperty("--arc-eye-look-y", "0");
-    robot.style.setProperty("--arc-eye-tilt-x", "0");
-    robot.style.setProperty("--arc-eye-tilt-y", "0");
   };
   const setMood = (next, { revertAfter } = {}) => {
     mood = next;
@@ -879,11 +877,8 @@ export function activate(api) {
       const reach = Math.min(1, distance / 240);
       const nx = dx / distance;
       const ny = dy / distance;
-      const tilt = 10 * reach;
       robot.style.setProperty("--arc-eye-look-x", (nx * 3.2 * reach).toFixed(2));
       robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * reach).toFixed(2));
-      robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
-      robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
     });
   };
   const onPointerMove = (event) => {
