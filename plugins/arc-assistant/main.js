@@ -16,6 +16,7 @@ const BUBBLE_MAX_MS = 25_000;
 const DEFAULT_SHORTCUTS = { ask: "ctrl+alt+a", talk: "ctrl+alt+s" };
 const DEFAULT_ROBOT_COLOR = "#7c9cff";
 const ROBOT_SHAPES = [
+  { value: "pebble", label: "Pebble" },
   { value: "square", label: "Rounded square" },
   { value: "round", label: "Round" },
   { value: "blob", label: "Blob" },
@@ -362,20 +363,22 @@ const CSS = `
   --arc-robot-radius: 34%; --arc-robot-w: calc(40 * var(--u)); --arc-robot-h: calc(40 * var(--u));
   position: absolute; width: ${ROBOT_SIZE.width}px; height: ${ROBOT_SIZE.height}px; padding: 0; border: none; background: none;
   pointer-events: auto; cursor: grab; touch-action: none; outline: none; display: grid; place-items: center;
-  transition: transform 160ms var(--ease-standard);
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .arc-assistant-robot[data-shape="round"] { --arc-robot-radius: 50%; }
+.arc-assistant-robot[data-shape="pebble"] { --arc-robot-radius: 60% 40% 56% 44% / 44% 58% 42% 56%; --arc-robot-w: calc(44 * var(--u)); --arc-robot-h: calc(40 * var(--u)); }
 .arc-assistant-robot[data-shape="blob"] { --arc-robot-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; --arc-robot-w: calc(42 * var(--u)); }
 .arc-assistant-robot[data-shape="capsule"] { --arc-robot-radius: calc(999 * var(--u)); --arc-robot-w: calc(50 * var(--u)); --arc-robot-h: calc(34 * var(--u)); }
 .arc-assistant-robot:active { cursor: grabbing; }
 .arc-assistant-shell {
   position: relative; width: var(--arc-robot-w); height: var(--arc-robot-h); display: grid; place-items: center;
-  background: var(--arc-robot-body, var(--app-text)); border-radius: var(--arc-robot-radius);
-  box-shadow: var(--app-shadow-md);
+  background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--arc-robot-body, var(--app-text)) 55%, white) 0%, var(--arc-robot-body, var(--app-text)) 48%, color-mix(in srgb, var(--arc-robot-body, var(--app-text)) 80%, black) 100%);
+  border-radius: var(--arc-robot-radius);
+  filter: drop-shadow(0 calc(2 * var(--u)) calc(6 * var(--u)) rgb(0 0 0 / 0.18));
   transition: border-radius 420ms var(--ease-standard), transform 420ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
   animation: arc-assistant-breathe 4.2s ease-in-out infinite;
 }
-.arc-assistant-robot:focus-visible .arc-assistant-shell { box-shadow: 0 0 0 calc(2 * var(--u)) var(--app-canvas), 0 0 0 calc(4 * var(--u)) var(--app-focus-ring), var(--app-shadow-md); }
+.arc-assistant-robot:focus-visible .arc-assistant-shell { box-shadow: 0 0 0 calc(2 * var(--u)) var(--app-canvas), 0 0 0 calc(4 * var(--u)) var(--app-focus-ring); }
 .arc-assistant-ring {
   position: absolute; inset: -calc(6 * var(--u)); border-radius: inherit; border: calc(2 * var(--u)) solid var(--app-accent); opacity: 0;
   transition: opacity var(--motion-base) var(--ease-standard);
@@ -385,7 +388,10 @@ const CSS = `
   width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
-.arc-assistant-robot.is-blinking .arc-assistant-eye { transform: scaleY(0.1); }
+.arc-assistant-eye:first-child { transform: rotate(-4deg); }
+.arc-assistant-eye:last-child { transform: rotate(4deg); }
+.arc-assistant-robot.is-blinking .arc-assistant-eye:first-child { transform: rotate(-4deg) scaleY(0.1); }
+.arc-assistant-robot.is-blinking .arc-assistant-eye:last-child { transform: rotate(4deg) scaleY(0.1); }
 /* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
 .arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
 .arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
@@ -662,7 +668,7 @@ export function activate(api) {
     properties: {
       showRobot: { type: "boolean", default: true, description: "Show the floating robot." },
       robotSize: { type: "number", minimum: ROBOT_SCALE.min, maximum: ROBOT_SCALE.max, default: 1, description: "Robot size." },
-      robotShape: { type: "string", enum: ROBOT_SHAPES.map((shape) => shape.value), default: "square", description: "Robot body shape." },
+      robotShape: { type: "string", enum: ROBOT_SHAPES.map((shape) => shape.value), default: "pebble", description: "Robot body shape." },
       robotColorMode: { type: "string", enum: ["theme", "accent", "custom"], default: "theme", description: "Match the theme, use the accent color, or a custom color." },
       robotColor: { type: "string", default: DEFAULT_ROBOT_COLOR, description: "Custom robot color (hex)." },
       robotEyeThickness: { type: "number", minimum: 3, maximum: 12, default: 8, description: "How thick each eye is." },
@@ -780,7 +786,7 @@ export function activate(api) {
     return Math.min(max, Math.max(min, Number.isFinite(value) ? value : fallback));
   };
   const applyLook = () => {
-    robot.dataset.shape = api.configuration.get("robotShape", "square");
+    robot.dataset.shape = api.configuration.get("robotShape", "pebble");
     const palette = robotPalette(api.configuration.get("robotColorMode", "theme"), api.configuration.get("robotColor", DEFAULT_ROBOT_COLOR), api.themes.getColors());
     root.style.setProperty("--arc-robot-body", palette.body);
     root.style.setProperty("--arc-robot-eye", palette.eye);
@@ -2217,7 +2223,7 @@ export function activate(api) {
               range.addEventListener("change", () => api.configuration.update("robotSize", Number(range.value)));
               return el("span", { className: "arc-assistant-size" }, [range, output]);
             })()),
-            row("Shape", null, configSelect("robotShape", "square", "Robot shape", ROBOT_SHAPES)),
+            row("Shape", null, configSelect("robotShape", "pebble", "Robot shape", ROBOT_SHAPES)),
             row("Eye thickness", "How thick each eye is.", eyeSlider("robotEyeThickness", "Eye thickness", 3, 12, 8, (value) => String(Math.round(value)))),
             row("Eye height", "How tall each eye is.", eyeSlider("robotEyeHeight", "Eye height", 3, 20, 10, (value) => String(Math.round(value)))),
             row("Eye spacing", "Space between the eyes.", eyeSlider("robotEyeSpacing", "Eye spacing", 0, 16, 7, (value) => String(Math.round(value)))),
