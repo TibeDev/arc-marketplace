@@ -7,4 +7,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node scripts/build-registry.mjs --check
-      - run: node --test scripts/build-registry.test.mjs
+      - run: node --test scripts/build-registry.test.mjs tests/

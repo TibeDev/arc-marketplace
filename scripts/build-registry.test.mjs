@@ -7,7 +7,7 @@ import test from "node:test";
 import { buildRegistry, renderRegistry } from "./build-registry.mjs";
 
 async function makeRoot() {
-  return mkdtemp(path.join(tmpdir(), "arc-plugins-"));
+  return mkdtemp(path.join(tmpdir(), "arc-marketplace-"));
 }
 
 async function addPlugin(root, folder, manifest, files = {}) {

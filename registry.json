@@ -1,7 +1,40 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-29T13:21:08.417Z",
+  "generatedAt": "2026-12-07T04:03:54.440Z",
   "plugins": [
+    {
+      "id": "arc-assistant",
+      "type": "plugin",
+      "name": "Arc Assistant",
+      "version": "0.7.0",
+      "description": "A floating robot assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider.",
+      "author": "Arc",
+      "repository": "https://github.com/TibeDev/arc-marketplace",
+      "path": "plugins/arc-assistant",
+      "files": [
+        {
+          "path": "icon.svg",
+          "size": 395,
+          "sha256": "0f693bb5d30e267a0934911e8b25dc89c4096660b1e5bfae824dfc11be342bb8"
+        },
+        {
+          "path": "main.js",
+          "size": 127453,
+          "sha256": "dc72cbc70639092b32e0852d9fa4f7ea849b7b722ab0712a6e795b4861cf8560"
+        },
+        {
+          "path": "plugin.json",
+          "size": 420,
+          "sha256": "8d5818ba37ff3caccab9c7281311205a096bbe5fc6c3de95946ac3605270fe17"
+        }
+      ],
+      "tags": [
+        "assistant",
+        "ai",
+        "agents"
+      ],
+      "icon": "icon.svg"
+    },
     {
       "id": "arc-ide-mcp",
       "type": "plugin",

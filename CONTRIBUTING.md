@@ -1,4 +1,4 @@
-# Contributing to Arc Plugins
+# Contributing to the Arc Marketplace
 
 Arc plugins run unsandboxed with the full Arc plugin API: files, processes, terminals, network, secrets, and MCP. A maintainer reviews every plugin's JavaScript before merge. Do not send plugins you cannot explain.
 
@@ -10,7 +10,7 @@ Arc plugins run unsandboxed with the full Arc plugin API: files, processes, term
 4. Run `node scripts/build-registry.mjs`.
 5. Commit the regenerated `registry.json` with your plugin.
 
-CI runs `node scripts/build-registry.mjs --check` and the validator tests. A pull request must pass both.
+CI runs `node scripts/build-registry.mjs --check`, the validator tests, and plugin tests in `tests/`. A pull request must pass both.
 
 ## Add a theme
 
