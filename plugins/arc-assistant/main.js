@@ -362,6 +362,7 @@ const CSS = `
   --arc-robot-radius: 34%; --arc-robot-w: calc(40 * var(--u)); --arc-robot-h: calc(40 * var(--u));
   position: absolute; width: ${ROBOT_SIZE.width}px; height: ${ROBOT_SIZE.height}px; padding: 0; border: none; background: none;
   pointer-events: auto; cursor: grab; touch-action: none; outline: none; display: grid; place-items: center;
+  transition: transform 160ms var(--ease-standard);
 }
 .arc-assistant-robot[data-shape="round"] { --arc-robot-radius: 50%; }
 .arc-assistant-robot[data-shape="blob"] { --arc-robot-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; --arc-robot-w: calc(42 * var(--u)); }
@@ -371,7 +372,6 @@ const CSS = `
   position: relative; width: var(--arc-robot-w); height: var(--arc-robot-h); display: grid; place-items: center;
   background: var(--arc-robot-body, var(--app-text)); border-radius: var(--arc-robot-radius);
   box-shadow: var(--app-shadow-md);
-  perspective: calc(110 * var(--u)); transform-style: preserve-3d;
   transition: border-radius 420ms var(--ease-standard), transform 420ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
   animation: arc-assistant-breathe 4.2s ease-in-out infinite;
 }
@@ -380,11 +380,9 @@ const CSS = `
   position: absolute; inset: -calc(6 * var(--u)); border-radius: inherit; border: calc(2 * var(--u)) solid var(--app-accent); opacity: 0;
   transition: opacity var(--motion-base) var(--ease-standard);
 }
-.arc-assistant-eyes { display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u)); transform-style: preserve-3d; transition: transform var(--motion-fast) var(--ease-standard), gap 420ms var(--ease-standard); }
+.arc-assistant-eyes { display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u)); transition: transform var(--motion-fast) var(--ease-standard), gap 420ms var(--ease-standard); }
 .arc-assistant-eye {
-  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px;
-  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--arc-robot-eye, var(--app-canvas)) 72%, white), var(--arc-robot-eye, var(--app-canvas)) 58%, color-mix(in srgb, var(--arc-robot-eye, var(--app-canvas)) 80%, black));
-  box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) color-mix(in srgb, black 26%, transparent);
+  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
 .arc-assistant-robot.is-blinking .arc-assistant-eye { transform: scaleY(0.1); }
@@ -405,7 +403,7 @@ const CSS = `
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-shell { animation: arc-assistant-hop 0.5s ease-out 1; }
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--app-error) 72%, white), var(--app-error) 58%, color-mix(in srgb, var(--app-error) 80%, black)); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
+.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-eye:first-child { transform: rotate(20deg); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-eye:last-child { transform: rotate(-20deg); }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
@@ -839,7 +837,7 @@ export function activate(api) {
   const setMood = (next, { revertAfter } = {}) => {
     mood = next;
     robot.dataset.mood = next;
-    if (next !== "idle") eyes.style.transform = "";
+    if (next !== "idle") robot.style.transform = "";
     if (moodTimer) api.timers.clearTimeout(moodTimer);
     moodTimer = revertAfter ? api.timers.setTimeout(() => setMood("idle"), revertAfter) : 0;
   };
@@ -867,8 +865,8 @@ export function activate(api) {
       const reach = Math.min(1, distance / 240);
       const nx = dx / distance;
       const ny = dy / distance;
-      const tilt = 18 * reach;
-      eyes.style.transform = `translate3d(${(nx * 3.2 * reach).toFixed(1)}px, ${(ny * 2.6 * reach).toFixed(1)}px, ${(reach * 6).toFixed(1)}px) rotateX(${(-ny * tilt).toFixed(1)}deg) rotateY(${(nx * tilt).toFixed(1)}deg)`;
+      const tilt = 14 * reach;
+      robot.style.transform = `perspective(${Math.round(robotSize.width * 4)}px) rotateX(${(-ny * tilt).toFixed(1)}deg) rotateY(${(nx * tilt).toFixed(1)}deg)`;
     });
   };
   const onPointerMove = (event) => {
