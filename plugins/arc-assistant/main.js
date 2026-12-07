@@ -671,6 +671,7 @@ export function activate(api) {
       robotEyeThickness: { type: "number", minimum: 3, maximum: 12, default: 8, description: "How thick each eye is." },
       robotEyeHeight: { type: "number", minimum: 3, maximum: 20, default: 10, description: "How tall each eye is." },
       robotEyeSpacing: { type: "number", minimum: 0, maximum: 16, default: 7, description: "Space between the eyes." },
+      robotEyeFollow: { type: "number", minimum: 0, maximum: 2, default: 1, description: "How far the eyes follow the cursor." },
       followSelection: { type: "boolean", default: false, description: "The robot follows the mouse while you select text." },
       autoMode: { type: "boolean", default: false, description: "Auto mode: the assistant acts without asking for permission." },
       talkMode: { type: "string", enum: ["hold", "toggle"], default: "hold", description: "Hold the talk shortcut, or press it to start and again to stop." },
@@ -778,6 +779,7 @@ export function activate(api) {
   api.disposables.add(() => root.remove());
 
   let robotSize = robotBoxSize(api.configuration.get("robotSize", 1));
+  let eyeFollow = 1;
   const numberSetting = (key, fallback, min, max) => {
     const value = Number(api.configuration.get(key, fallback));
     return Math.min(max, Math.max(min, Number.isFinite(value) ? value : fallback));
@@ -790,6 +792,7 @@ export function activate(api) {
     root.style.setProperty("--arc-eye-thickness", String(numberSetting("robotEyeThickness", 8, 3, 12)));
     root.style.setProperty("--arc-eye-height", String(numberSetting("robotEyeHeight", 10, 3, 20)));
     root.style.setProperty("--arc-eye-spacing", String(numberSetting("robotEyeSpacing", 7, 0, 16)));
+    eyeFollow = numberSetting("robotEyeFollow", 1, 0, 2);
     const scale = Math.min(ROBOT_SCALE.max, Math.max(ROBOT_SCALE.min, Number(api.configuration.get("robotSize", 1)) || 1));
     robotSize = robotBoxSize(scale);
     robot.style.width = `${robotSize.width}px`;
@@ -874,9 +877,9 @@ export function activate(api) {
       const reach = Math.min(1, distance / 240);
       const nx = dx / distance;
       const ny = dy / distance;
-      const tilt = 10 * reach;
-      robot.style.setProperty("--arc-eye-look-x", (nx * 3.2 * reach).toFixed(2));
-      robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * reach).toFixed(2));
+      const tilt = 10 * reach * eyeFollow;
+      robot.style.setProperty("--arc-eye-look-x", (nx * 3.2 * reach * eyeFollow).toFixed(2));
+      robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * reach * eyeFollow).toFixed(2));
       robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
       robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
     });
@@ -2141,13 +2144,14 @@ export function activate(api) {
       const select = (label, options, value, onChange) => mountControl((holder) => api.ui.controls.select(holder, { value, options, ariaLabel: label, onChange }));
       const configSelect = (key, fallback, label, options) => select(label, options, api.configuration.get(key, fallback), (value) => api.configuration.update(key, value));
       const eyeVars = { robotEyeThickness: "--arc-eye-thickness", robotEyeHeight: "--arc-eye-height", robotEyeSpacing: "--arc-eye-spacing" };
-      const eyeSlider = (key, label, min, max, fallback, format) => {
+      const eyeSlider = (key, label, min, max, fallback, format, step = 1) => {
         const value = numberSetting(key, fallback, min, max);
         const output = el("output", { text: format(value) });
-        const range = el("input", { type: "range", min: String(min), max: String(max), step: "1", value: String(value), "aria-label": label });
+        const range = el("input", { type: "range", min: String(min), max: String(max), step: String(step), value: String(value), "aria-label": label });
         range.addEventListener("input", () => {
           output.textContent = format(Number(range.value));
-          root.style.setProperty(eyeVars[key], range.value);
+          if (key === "robotEyeFollow") eyeFollow = Number(range.value);
+          else root.style.setProperty(eyeVars[key], range.value);
         });
         range.addEventListener("change", () => api.configuration.update(key, Number(range.value)));
         return el("span", { className: "arc-assistant-size" }, [range, output]);
@@ -2233,6 +2237,7 @@ export function activate(api) {
             row("Eye thickness", "How thick each eye is.", eyeSlider("robotEyeThickness", "Eye thickness", 3, 12, 8, (value) => String(Math.round(value)))),
             row("Eye height", "How tall each eye is.", eyeSlider("robotEyeHeight", "Eye height", 3, 20, 10, (value) => String(Math.round(value)))),
             row("Eye spacing", "Space between the eyes.", eyeSlider("robotEyeSpacing", "Eye spacing", 0, 16, 7, (value) => String(Math.round(value)))),
+            row("Eye follow", "How far the eyes follow the cursor.", eyeSlider("robotEyeFollow", "Eye follow", 0, 2, 1, (value) => `${value.toFixed(1)}x`, 0.1)),
             row("Color", "Follow the selected color theme, use its accent, or pick your own.", configSelect("robotColorMode", "theme", "Robot color", [
               { value: "theme", label: "Match theme" },
               { value: "accent", label: "Theme accent" },
