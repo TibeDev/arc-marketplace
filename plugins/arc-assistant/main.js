@@ -379,9 +379,9 @@ const CSS = `
   position: absolute; inset: -calc(6 * var(--u)); border-radius: inherit; border: calc(2 * var(--u)) solid var(--app-accent); opacity: 0;
   transition: opacity var(--motion-base) var(--ease-standard);
 }
-.arc-assistant-eyes { display: flex; gap: calc(7 * var(--u)); transition: transform var(--motion-fast) var(--ease-standard), gap 420ms var(--ease-standard); }
+.arc-assistant-eyes { display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u)); transition: transform var(--motion-fast) var(--ease-standard), gap 420ms var(--ease-standard); }
 .arc-assistant-eye {
-  width: calc(8 * var(--u)); height: calc(10 * var(--u)); border-radius: calc(3 * var(--u)); background: var(--arc-robot-eye, var(--app-canvas));
+  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
 .arc-assistant-robot.is-blinking .arc-assistant-eye { transform: scaleY(0.1); }
@@ -392,21 +392,21 @@ const CSS = `
 .arc-assistant-robot.is-dragging { cursor: grabbing; }
 .arc-assistant-robot.is-dragging .arc-assistant-shell { animation: none; transform: rotate(var(--arc-robot-tilt, 0deg)) scale(1.06); transition: transform 120ms ease-out; }
 
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-eyes { gap: calc(9 * var(--u)); }
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-eye { width: calc(10 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; }
+.arc-assistant-robot[data-mood="listen"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
+.arc-assistant-robot[data-mood="listen"] .arc-assistant-eye { width: calc((var(--arc-eye-thickness, 8) + 2) * var(--u)); height: calc((var(--arc-eye-height, 10) + 2) * var(--u)); }
 .arc-assistant-robot[data-mood="think"] .arc-assistant-shell { border-radius: 26%; transform: rotate(45deg) scale(0.9); animation: none; }
 .arc-assistant-robot[data-mood="think"] .arc-assistant-eyes { transform: rotate(-45deg); animation: arc-assistant-scan 1.4s ease-in-out infinite; }
-.arc-assistant-robot[data-mood="think"] .arc-assistant-eye { height: calc(4 * var(--u)); border-radius: calc(2 * var(--u)); }
+.arc-assistant-robot[data-mood="think"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
 .arc-assistant-robot[data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite; }
-.arc-assistant-robot[data-mood="speak"] .arc-assistant-eye { height: calc(6 * var(--u)); border-radius: calc(6 * var(--u)) calc(6 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); }
+.arc-assistant-robot[data-mood="speak"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-shell { animation: arc-assistant-hop 0.5s ease-out 1; }
-.arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(6 * var(--u)); border-radius: calc(6 * var(--u)) calc(6 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)); }
+.arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(4 * var(--u)); }
+.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-eye:first-child { transform: rotate(20deg); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-eye:last-child { transform: rotate(-20deg); }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
-.arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(2 * var(--u)); }
+.arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.2 * var(--u)); }
 
 /* While listening the robot is a living blob that grows with the voice: --arc-voice is the mic level, 0..1. */
 .arc-assistant-robot[data-mood="listen"] .arc-assistant-shell {
@@ -664,6 +664,9 @@ export function activate(api) {
       robotShape: { type: "string", enum: ROBOT_SHAPES.map((shape) => shape.value), default: "square", description: "Robot body shape." },
       robotColorMode: { type: "string", enum: ["theme", "accent", "custom"], default: "theme", description: "Match the theme, use the accent color, or a custom color." },
       robotColor: { type: "string", default: DEFAULT_ROBOT_COLOR, description: "Custom robot color (hex)." },
+      robotEyeThickness: { type: "number", minimum: 3, maximum: 12, default: 8, description: "How thick each eye is." },
+      robotEyeHeight: { type: "number", minimum: 3, maximum: 20, default: 10, description: "How tall each eye is." },
+      robotEyeSpacing: { type: "number", minimum: 0, maximum: 16, default: 7, description: "Space between the eyes." },
       followSelection: { type: "boolean", default: false, description: "The robot follows the mouse while you select text." },
       autoMode: { type: "boolean", default: false, description: "Auto mode: the assistant acts without asking for permission." },
       talkMode: { type: "string", enum: ["hold", "toggle"], default: "hold", description: "Hold the talk shortcut, or press it to start and again to stop." },
@@ -771,11 +774,18 @@ export function activate(api) {
   api.disposables.add(() => root.remove());
 
   let robotSize = robotBoxSize(api.configuration.get("robotSize", 1));
+  const numberSetting = (key, fallback, min, max) => {
+    const value = Number(api.configuration.get(key, fallback));
+    return Math.min(max, Math.max(min, Number.isFinite(value) ? value : fallback));
+  };
   const applyLook = () => {
     robot.dataset.shape = api.configuration.get("robotShape", "square");
     const palette = robotPalette(api.configuration.get("robotColorMode", "theme"), api.configuration.get("robotColor", DEFAULT_ROBOT_COLOR), api.themes.getColors());
     root.style.setProperty("--arc-robot-body", palette.body);
     root.style.setProperty("--arc-robot-eye", palette.eye);
+    root.style.setProperty("--arc-eye-thickness", String(numberSetting("robotEyeThickness", 8, 3, 12)));
+    root.style.setProperty("--arc-eye-height", String(numberSetting("robotEyeHeight", 10, 3, 20)));
+    root.style.setProperty("--arc-eye-spacing", String(numberSetting("robotEyeSpacing", 7, 0, 16)));
     const scale = Math.min(ROBOT_SCALE.max, Math.max(ROBOT_SCALE.min, Number(api.configuration.get("robotSize", 1)) || 1));
     robotSize = robotBoxSize(scale);
     robot.style.width = `${robotSize.width}px`;
@@ -2056,7 +2066,7 @@ export function activate(api) {
       for (const threadId of providerThreads.values()) void api.agents.setPermissionMode(threadId, permissionMode()).catch(() => undefined);
     }
     // Controls keep their own state; a re-render would close an open color picker or slider drag.
-    if (key !== "robotColor" && key !== "robotSize") settingsListeners.forEach((listener) => listener());
+    if (key !== "robotColor" && key !== "robotSize" && !key.startsWith("robotEye")) settingsListeners.forEach((listener) => listener());
   });
 
   applyLook();
@@ -2114,6 +2124,18 @@ export function activate(api) {
       };
       const select = (label, options, value, onChange) => mountControl((holder) => api.ui.controls.select(holder, { value, options, ariaLabel: label, onChange }));
       const configSelect = (key, fallback, label, options) => select(label, options, api.configuration.get(key, fallback), (value) => api.configuration.update(key, value));
+      const eyeVars = { robotEyeThickness: "--arc-eye-thickness", robotEyeHeight: "--arc-eye-height", robotEyeSpacing: "--arc-eye-spacing" };
+      const eyeSlider = (key, label, min, max, fallback, format) => {
+        const value = numberSetting(key, fallback, min, max);
+        const output = el("output", { text: format(value) });
+        const range = el("input", { type: "range", min: String(min), max: String(max), step: "1", value: String(value), "aria-label": label });
+        range.addEventListener("input", () => {
+          output.textContent = format(Number(range.value));
+          root.style.setProperty(eyeVars[key], range.value);
+        });
+        range.addEventListener("change", () => api.configuration.update(key, Number(range.value)));
+        return el("span", { className: "arc-assistant-size" }, [range, output]);
+      };
       const shortcut = (name, label) => mountControl((holder) => api.ui.controls.shortcut(holder, {
         value: shortcutFor(name),
         ariaLabel: label,
@@ -2192,6 +2214,9 @@ export function activate(api) {
               return el("span", { className: "arc-assistant-size" }, [range, output]);
             })()),
             row("Shape", null, configSelect("robotShape", "square", "Robot shape", ROBOT_SHAPES)),
+            row("Eye thickness", "How thick each eye is.", eyeSlider("robotEyeThickness", "Eye thickness", 3, 12, 8, (value) => String(Math.round(value)))),
+            row("Eye height", "How tall each eye is.", eyeSlider("robotEyeHeight", "Eye height", 3, 20, 10, (value) => String(Math.round(value)))),
+            row("Eye spacing", "Space between the eyes.", eyeSlider("robotEyeSpacing", "Eye spacing", 0, 16, 7, (value) => String(Math.round(value)))),
             row("Color", "Follow the selected color theme, use its accent, or pick your own.", configSelect("robotColorMode", "theme", "Robot color", [
               { value: "theme", label: "Match theme" },
               { value: "accent", label: "Theme accent" },
