@@ -1018,6 +1018,14 @@ export function activate(api) {
     card.remove();
     if (!running && !pendingCards()) scheduleBubbleHide();
   };
+  /** Puts a step or error in the chat history only; the bubble keeps showing the dots or the final answer. */
+  const logActivity = (text, kind = "info", chatId = runChatId ?? activeChat()?.id) => {
+    if (!chatId || !text) return;
+    const message = { id: newId("msg"), role: kind === "error" ? "error" : "info", text: String(text), at: new Date().toISOString() };
+    if (chatId === renderedChat.id) renderMessage(message);
+    recordMessage(chatId, message);
+  };
+  const FAILED_REPLY = "That didn't work. Open the chat to see what happened.";
   const say = (text, kind = "info") => {
     const node = addBubbleNode(el("div", { className: `arc-assistant-msg is-${kind}`, text }));
     if (!running) scheduleBubbleHide();
@@ -1104,6 +1112,7 @@ export function activate(api) {
   let unsubscribe = null;
   let running = false;
   let runChatId = null;
+  let runReply = "";
   const mcpAttached = new Set();
   const permissionMode = () => (config().autoMode ? "yolo" : "supervised");
 
@@ -1149,20 +1158,17 @@ export function activate(api) {
         if (item.subagentId || !runChatId) return;
         if (item.kind === "assistant") {
           const message = { id: item.id, role: "assistant", text: item.text || "", at: item.createdAt };
-          bubbleReply(message.text);
           if (runChatId === renderedChat.id) renderMessage(message);
           recordMessage(runChatId, message);
-          if (running) setMood("speak");
+          runReply = message.text;
         } else if (item.kind === "tool") {
-          const state = item.status === "failed" ? "failed" : item.status === "success" ? "success" : "running";
-          setBubbleStatus(state === "running"
-            ? el("div", { className: "arc-assistant-row is-running" }, [el("span", { className: "arc-assistant-dot" }), el("span", { text: toolSummary(item) })])
-            : typing());
+          if (item.status === "failed") logActivity(`${toolSummary(item)} failed`, "error");
+          if (!bubbleStatusNode && !bubbleReplyNode) setBubbleStatus(typing());
           if (running) setMood("think");
         } else if (item.kind === "error") {
-          say(item.text || item.message || "Something went wrong.", "error");
+          logActivity(item.text || item.message || "Something went wrong.", "error");
         } else if (item.kind === "info" && item.text) {
-          say(item.text);
+          logActivity(item.text);
         }
       },
       onRun: (run) => {
@@ -1171,15 +1177,23 @@ export function activate(api) {
           if (mood !== "speak" && mood !== "listen") setMood("think");
           return;
         }
+        if (run.status === "failed") logActivity(run.error || "Something went wrong.", "error");
         running = false;
         runChatId = null;
         setBubbleStatus(null);
-        if (run.status === "failed") {
+        const reply = runReply.trim();
+        runReply = "";
+        if (run.status === "failed" && !reply) {
           setMood("error", { revertAfter: 4000 });
-          say(run.error || "Something went wrong.", "error");
+          bubbleReply(FAILED_REPLY);
+        } else if (reply) {
+          setMood("happy", { revertAfter: 1400 });
+          bubbleReply(reply);
+        } else if (run.status === "stopped") {
+          if (!pendingCards()) hideBubble();
         } else {
           setMood("happy", { revertAfter: 1400 });
-          if (!bubbleReplyNode && !pendingCards()) hideBubble();
+          bubbleReply("Done.");
         }
         scheduleBubbleHide();
       },
@@ -1256,6 +1270,7 @@ export function activate(api) {
     renderMessage(userMessage);
     recordMessage(chat.id, userMessage);
     resetBubble();
+    runReply = "";
     setBubbleStatus(typing());
     setMood("think");
     try {
@@ -1272,13 +1287,17 @@ export function activate(api) {
       setMood("error", { revertAfter: 4000 });
       const message = error instanceof Error ? error.message : String(error);
       if (message.startsWith("Open a folder")) showOpenFolder();
-      else say(message, "error");
+      else {
+        logActivity(message, "error", chat.id);
+        bubbleReply(FAILED_REPLY);
+        scheduleBubbleHide();
+      }
     }
   };
 
   const stopRun = async () => {
     if (!currentThread) return;
-    try { await api.agents.interrupt(currentThread.id); } catch (error) { say(String(error), "error"); }
+    try { await api.agents.interrupt(currentThread.id); } catch (error) { logActivity(String(error), "error"); }
   };
 
   // ----- Chat management (Assistant tab only) -----
@@ -1351,12 +1370,12 @@ export function activate(api) {
     if (approval.decision || approval.resolvedAt) { removeCard(approval.id); return; }
     if (cards.has(approval.id)) return;
     if (config().autoMode) {
-      void api.agents.respondApproval(approval.id, "once").catch((error) => say(String(error), "error"));
+      void api.agents.respondApproval(approval.id, "once").catch((error) => logActivity(String(error), "error"));
       return;
     }
     const respond = (decision) => {
       removeCard(approval.id);
-      void api.agents.respondApproval(approval.id, decision).catch((error) => say(String(error), "error"));
+      void api.agents.respondApproval(approval.id, decision).catch((error) => logActivity(String(error), "error"));
     };
     const card = el("div", { className: "arc-assistant-card", role: "group", "aria-label": approval.title }, [
       el("div", { className: "arc-assistant-card-title", text: approval.title || "Permission needed" }),
@@ -1415,7 +1434,7 @@ export function activate(api) {
             if (value !== "" && !(Array.isArray(value) && !value.length)) answers[prompt.id] = value;
           }
           finish();
-          void api.agents.respondQuestion(question.id, answers).catch((error) => say(String(error), "error"));
+          void api.agents.respondQuestion(question.id, answers).catch((error) => logActivity(String(error), "error"));
         }, { variant: "primary" }),
       ]),
     ]);
@@ -1462,11 +1481,7 @@ export function activate(api) {
   });
 
   const audit = (name, target, outcome) => {
-    const state = outcome === "done" ? "success" : outcome === "denied" || outcome === "failed" ? "failed" : "running";
-    addBubbleNode(el("div", { className: `arc-assistant-row is-${state}` }, [
-      el("span", { className: "arc-assistant-dot" }),
-      el("span", { text: `${name.replace(/^arc_/, "").replaceAll("_", " ")}${target ? ` · ${target}` : ""} · ${outcome}` }),
-    ]));
+    logActivity(`${name.replace(/^arc_/, "").replaceAll("_", " ")}${target ? ` · ${target}` : ""} · ${outcome}`, outcome === "failed" ? "error" : "info");
   };
 
   const tool = (definition, capability, run, describe) => {
