@@ -179,3 +179,13 @@ describe("arc assistant editor actions", () => {
     expect(assistant.INSTRUCTIONS).toContain("arc_run_command");
   });
 });
+
+describe("arc assistant creation", () => {
+  it("routes create requests to the creation tools and limits questions", () => {
+    expect(assistant.INSTRUCTIONS).toContain("arc_creation_guide");
+    expect(assistant.INSTRUCTIONS).toContain("arc_create_theme");
+    expect(assistant.INSTRUCTIONS).toContain("Never write theme or plugin files yourself");
+    expect(assistant.INSTRUCTIONS).toContain("at most two short questions");
+  });
+});
+

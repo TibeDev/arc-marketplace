@@ -51,6 +51,8 @@ export const INSTRUCTIONS = [
   `Arc actions are MCP tools from the "${SERVER_NAME}" server (names start with arc_). Use them for anything in Arc instead of guessing at UI state.`,
   "Pick the most direct tool. arc_app_state shows open files, views, terminals, and themes in one call. arc_panel opens, closes, or toggles views. arc_list_commands and arc_run_command reach every command palette action. arc_get_settings lists settings with labels and current values before arc_update_settings changes them.",
   "Other tool families: files and tabs (arc_open_file, arc_close_file, arc_save_file, arc_format_file, arc_split_editor), plugins (arc_list_plugins, arc_set_plugin_enabled), Agents (arc_agents_new_chat, arc_agents_add_project, arc_agents_open_project, arc_list_agent_projects), terminals (arc_run_terminal, arc_list_terminals, arc_terminal_send, arc_terminal_close), workspaces (arc_open_workspace), and the window (arc_window).",
+  "To create a color theme, app theme, or plugin: call arc_creation_guide for the format, then arc_create_theme, arc_create_app_theme, or arc_create_plugin. These validate, install, and (for themes) apply the result in one step. Never write theme or plugin files yourself. If a create tool returns an error, fix the item and call it again.",
+  "Before creating, ask at most two short questions with arc_ask_user, and only when the result depends on a preference the user did not give (for example dark or light, or what a plugin should show). A well-known palette such as Dracula, Nord, or Solarized needs no questions.",
   "Messages may end with an [Editor context] block that names the active file, cursor, and selection. Call arc_context when you need more.",
   "Read before you write. Propose code changes with arc_apply_edit so the user sees a diff and can apply or cancel it.",
   "When the target file, selection, or intent is ambiguous, ask one short question (arc_ask_user, or a plain reply) instead of guessing.",
@@ -1803,6 +1805,35 @@ export function activate(api) {
     await api.terminal.close(String(id));
     return `Closed terminal ${id}.`;
   }, ({ id }) => ({ title: "Close terminal", target: api.terminal.list().find((terminal) => terminal.id === id)?.title ?? String(id), detail: "Its running process stops.", confirmLabel: "Close" }));
+  const CREATION_KINDS = { theme: "theme", app_theme: "app-theme", plugin: "plugin" };
+  tool({ name: "arc_creation_guide", description: "Format rules and an example for a color theme (theme), app theme (app_theme), or plugin. Read it before creating one.", inputSchema: objectSchema({ kind: { type: "string", enum: Object.keys(CREATION_KINDS) } }, ["kind"]) }, "read", ({ kind }) => {
+    const target = CREATION_KINDS[kind];
+    if (!target) throw new Error(`Unknown kind: ${kind}.`);
+    return api.app.creationGuide(target);
+  });
+  tool({ name: "arc_create_theme", description: "Install a color theme and switch to it. theme is { id, name, colors } following arc_creation_guide kind theme. apply defaults to true. replace overwrites a custom theme with the same id.", inputSchema: objectSchema({ theme: { type: "object" }, apply: { type: "boolean" }, replace: { type: "boolean" } }, ["theme"]) }, "arc", async ({ theme, apply, replace }) => {
+    const id = await api.themes.install(theme, { apply: apply !== false, replace: Boolean(replace) });
+    return `Installed theme ${id}${apply !== false ? " and switched to it" : ""}.`;
+  }, ({ theme, replace }) => ({
+    title: replace ? "Replace color theme" : "Create color theme",
+    target: String(theme?.name ?? theme?.id ?? "theme"),
+    detail: ["background", "text", "accent", "keyword", "string", "function"].filter((key) => theme?.colors?.[key]).map((key) => `${key}: ${theme.colors[key]}`).join("\n") || undefined,
+    confirmLabel: "Create",
+  }));
+  tool({ name: "arc_create_app_theme", description: "Install an app theme (layout, density, radii, fonts; never colors) and switch to it. manifest and css follow arc_creation_guide kind app_theme. apply defaults to true.", inputSchema: objectSchema({ manifest: { type: "object" }, css: { type: "string" }, apply: { type: "boolean" }, replace: { type: "boolean" } }, ["manifest"]) }, "arc", async ({ manifest, css, apply, replace }) => {
+    const id = await api.themes.installAppTheme({ manifest, css: typeof css === "string" ? css : "" }, { apply: apply !== false, replace: Boolean(replace) });
+    return `Installed app theme ${id}${apply !== false ? " and switched to it" : ""}.`;
+  }, ({ manifest, css, replace }) => ({
+    title: replace ? "Replace app theme" : "Create app theme",
+    target: String(manifest?.name ?? manifest?.id ?? "app theme"),
+    detail: `${manifest?.description ?? ""}\n${typeof css === "string" ? `${css.length} characters of CSS` : "No CSS"}`.trim(),
+    confirmLabel: "Create",
+  }));
+  tool({ name: "arc_create_plugin", description: "Install a plugin from text files keyed by relative path, at least plugin.json and main.js, following arc_creation_guide kind plugin. Arc asks the user to confirm and then enables it.", inputSchema: objectSchema({ files: { type: "object", additionalProperties: { type: "string" } } }, ["files"]) }, "arc", async ({ files }) => {
+    const installed = await api.plugins.install({ files });
+    if (!installed) throw new Error("The user cancelled the install. Do not retry it.");
+    return `Installed and enabled ${installed.name} (${installed.id}).`;
+  });
   tool({ name: "arc_window", description: "Control the Arc window: minimize, maximize (toggles), fullscreen, exit_fullscreen, or center. Use arc_update_settings with zoomLevel to zoom.", inputSchema: objectSchema({ action: { type: "string", enum: WINDOW_ACTIONS } }, ["action"]) }, "read", async ({ action }) => {
     if (action === "minimize") await api.window.minimize();
     else if (action === "maximize") await api.window.toggleMaximize();
