@@ -361,6 +361,7 @@ const CSS = `
 .arc-assistant-robot {
   --u: calc(var(--arc-robot-scale, 1) * 1px);
   --arc-robot-radius: 34%; --arc-robot-w: calc(40 * var(--u)); --arc-robot-h: calc(40 * var(--u));
+  --arc-eye-angle: -16deg;
   position: absolute; width: ${ROBOT_SIZE.width}px; height: ${ROBOT_SIZE.height}px; padding: 0; border: none; background: none;
   pointer-events: auto; cursor: grab; touch-action: none; outline: none; display: grid; place-items: center;
 }
@@ -387,10 +388,21 @@ const CSS = `
   transition: transform 120ms ease-out, gap 420ms var(--ease-standard);
 }
 .arc-assistant-eye {
-  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
-  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(var(--arc-eye-scale-x, 1), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
-  transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
+  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u));
+  display: grid; place-items: stretch; color: var(--arc-robot-eye, var(--app-canvas));
+  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(calc(var(--arc-eye-scale-x, 1) * var(--arc-eye-squash, 1)), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
+  transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), color var(--motion-base) var(--ease-standard);
 }
+/* Grok Bot eyes are tapered leaves, not pills, and they lean like the script letter \\\\ so the face reads as a turned surface. */
+.arc-assistant-eye:first-child { --arc-eye-squash: var(--arc-eye-squash-left, 1); }
+.arc-assistant-eye:last-child { --arc-eye-squash: var(--arc-eye-squash-right, 1); }
+.arc-assistant-eye svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.arc-assistant-eye path { fill: currentColor; }
+.arc-assistant-eye .arc-eye-arch { display: none; fill: currentColor; }
+.arc-assistant-robot[data-expression="happy"] .arc-eye-lens,
+.arc-assistant-robot[data-expression="laughing"] .arc-eye-lens { display: none; }
+.arc-assistant-robot[data-expression="happy"] .arc-eye-arch,
+.arc-assistant-robot[data-expression="laughing"] .arc-eye-arch { display: block; }
 /* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
 .arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
 .arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
@@ -408,7 +420,7 @@ const CSS = `
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-shell { animation: arc-assistant-hop 0.5s ease-out 1; }
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
+.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { color: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.2 * var(--u)); }
 
@@ -430,8 +442,8 @@ const CSS = `
 .arc-assistant-robot[data-expression="curious"] { --arc-eye-shift-y: -1.2; --arc-eye-scale-x: 1.08; --arc-eye-angle: -5deg; }
 .arc-assistant-robot[data-expression="surprised"] { --arc-eye-scale-x: 1.28; --arc-eye-scale-y: 1.32; }
 .arc-assistant-robot[data-expression="surprised"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
-.arc-assistant-robot[data-expression="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.62 * var(--u)); border-radius: 999px 999px calc(3 * var(--u)) calc(3 * var(--u)); }
-.arc-assistant-robot[data-expression="laughing"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.8 * var(--u)); border-radius: 999px 999px calc(4 * var(--u)) calc(4 * var(--u)); }
+.arc-assistant-robot[data-expression="happy"] .arc-assistant-eye { width: calc(var(--arc-eye-thickness, 8) * 1.5 * var(--u)); height: calc(var(--arc-eye-height, 10) * 0.55 * var(--u)); }
+.arc-assistant-robot[data-expression="laughing"] .arc-assistant-eye { width: calc(var(--arc-eye-thickness, 8) * 1.7 * var(--u)); height: calc(var(--arc-eye-height, 10) * 0.7 * var(--u)); }
 .arc-assistant-robot[data-expression="angry"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.45 * var(--u)); }
 .arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:first-child { --arc-eye-angle: 20deg; }
 .arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:last-child { --arc-eye-angle: -20deg; }
@@ -776,7 +788,25 @@ export function activate(api) {
 
   // ----- Overlay: robot, chat box, and speech bubble -----
   const root = el("div", { className: "arc-assistant-root" });
-  const eyes = el("div", { className: "arc-assistant-eyes" }, [el("span", { className: "arc-assistant-eye" }), el("span", { className: "arc-assistant-eye" })]);
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  // Tapered leaf with pointed tips, like the eyes xAI draws as cutouts in the Grok Bot head.
+  const EYE_LENS_PATH = "M12 1 C16.8 4.2 20 8.6 20 12 C20 15.4 16.8 19.8 12 23 C7.2 19.8 4 15.4 4 12 C4 8.6 7.2 4.2 12 1 Z";
+  const EYE_ARCH_PATH = "M2.5 19 Q12 4.5 21.5 19 L18 19 Q12 9.5 6 19 Z";
+  const eyeSvg = () => {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("preserveAspectRatio", "none");
+    svg.setAttribute("aria-hidden", "true");
+    const lens = document.createElementNS(SVG_NS, "path");
+    lens.setAttribute("class", "arc-eye-lens");
+    lens.setAttribute("d", EYE_LENS_PATH);
+    const arch = document.createElementNS(SVG_NS, "path");
+    arch.setAttribute("class", "arc-eye-arch");
+    arch.setAttribute("d", EYE_ARCH_PATH);
+    svg.append(lens, arch);
+    return svg;
+  };
+  const eyes = el("div", { className: "arc-assistant-eyes" }, [el("span", { className: "arc-assistant-eye" }, eyeSvg()), el("span", { className: "arc-assistant-eye" }, eyeSvg())]);
   const robot = el("button", {
     type: "button",
     className: "arc-assistant-robot",
@@ -869,6 +899,14 @@ export function activate(api) {
     robot.style.setProperty("--arc-eye-look-y", "0");
     robot.style.setProperty("--arc-eye-tilt-x", "0");
     robot.style.setProperty("--arc-eye-tilt-y", "0");
+    robot.style.setProperty("--arc-eye-squash-left", "1");
+    robot.style.setProperty("--arc-eye-squash-right", "1");
+  };
+  // Eyes sit on a sphere, so the eye on the far side of the turn compresses instead of sliding flat.
+  const squashEyes = (nx, reach) => {
+    const k = 0.26 * reach * Math.min(1.4, eyeFollow);
+    robot.style.setProperty("--arc-eye-squash-left", (1 - Math.max(0, nx) * k).toFixed(3));
+    robot.style.setProperty("--arc-eye-squash-right", (1 - Math.max(0, -nx) * k).toFixed(3));
   };
   const MOOD_EXPRESSION = { idle: "neutral", listen: "attentive", think: "curious", speak: "neutral", happy: "happy", error: "angry", sleep: "sleepy" };
   let expressionTimer = 0;
@@ -911,6 +949,7 @@ export function activate(api) {
     robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * eyeFollow).toFixed(2));
     robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
     robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
+    squashEyes(nx, 1);
     api.timers.setTimeout(() => {
       if (mood === "idle" && Date.now() - lastPointerAt > 2000) resetEyeLook();
     }, 500 + Math.random() * 600);
@@ -953,6 +992,7 @@ export function activate(api) {
       robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * reach * eyeFollow).toFixed(2));
       robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
       robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
+      squashEyes(nx, reach);
     });
   };
   const onPointerMove = (event) => {
