@@ -596,6 +596,43 @@ const CSS = `
 .arc-assistant-empty { padding: var(--space-xl); color: var(--app-muted); text-align: center; }
 .arc-assistant-control { display: flex; justify-content: flex-end; gap: var(--space-sm); width: 100%; }
 .arc-assistant-control .arc-select { width: 100%; }
+.arc-assistant-picker { display: inline-flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
+.arc-assistant-picker-trigger {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 230px; min-width: 0; height: 28px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--app-secondary);
+  font: inherit; font-size: var(--font-md); font-weight: 400; cursor: pointer;
+}
+.arc-assistant-picker-trigger:hover, .arc-assistant-picker-trigger[aria-expanded="true"] { border-color: var(--app-border); background: var(--app-raised); color: var(--app-text); }
+.arc-assistant-picker-trigger > span { max-width: 180px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-assistant-picker-popover {
+  position: fixed; z-index: var(--z-popover); display: grid; grid-template-columns: minmax(0, 1fr) 190px;
+  border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-raised);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); overflow: hidden; box-sizing: border-box;
+}
+.arc-assistant-picker-popover[hidden] { display: none; }
+.arc-assistant-picker-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow: hidden; }
+.arc-assistant-picker-search {
+  flex: 0 0 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
+  border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-surface); color: var(--app-muted);
+}
+.arc-assistant-picker-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--app-text); font: inherit; font-size: var(--font-md); outline: none; }
+.arc-assistant-picker-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 2px; }
+.arc-assistant-picker-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--app-text); text-align: left; font: inherit; font-size: var(--font-md); cursor: pointer;
+}
+.arc-assistant-picker-option:hover, .arc-assistant-picker-option.selected { background: var(--app-selected); }
+.arc-assistant-picker-option > span:first-child { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-assistant-picker-option small { color: var(--app-muted); font-size: var(--font-xs); }
+.arc-assistant-picker-empty { margin: 4px 0; padding: 8px; color: var(--app-muted); font-size: var(--font-sm); }
+.arc-assistant-picker-providers { min-width: 0; padding: 8px; border-left: 1px solid var(--app-border); overflow-y: auto; box-sizing: border-box; }
+.arc-assistant-picker-providers h4 { margin: 2px 0 8px; font-size: var(--font-sm); font-weight: 500; color: var(--app-secondary); }
+.arc-assistant-picker-providers button {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--app-secondary); text-align: left; font: inherit; font-size: var(--font-md); cursor: pointer;
+}
+.arc-assistant-picker-providers button:hover, .arc-assistant-picker-providers button.selected { background: var(--app-selected); color: var(--app-text); }
+.arc-assistant-picker-providers button > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .arc-assistant-svg { display: inline-flex; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -610,6 +647,8 @@ const ICONS = {
   trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
   close: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',
   robot: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5.5"/><rect x="8.5" y="9.5" width="2" height="4" rx="0.8" fill="currentColor" stroke="none"/><rect x="13.5" y="9.5" width="2" height="4" rx="0.8" fill="currentColor" stroke="none"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
 };
 
 // ---------- DOM helpers ----------
@@ -2189,7 +2228,6 @@ export function activate(api) {
       container.append(page);
       let alive = true;
       let providers = [];
-      let models = [];
       let controls = [];
 
       const row = (label, description, control, { toggle = false } = {}) => el(toggle ? "label" : "div", { className: `settings-row${toggle ? " settings-row--toggle" : ""}` }, [
@@ -2235,6 +2273,163 @@ export function activate(api) {
         onChange: (value) => api.configuration.update(`shortcut.${name}`, value),
       }));
 
+      /** One trigger and a two-column popover, the same picker the Agents tab uses. */
+      const modelPicker = (holder) => {
+        let providerId = api.storage.get("providerInstanceId", "");
+        let picked = api.storage.get("model", null);
+        let models = [];
+        let query = "";
+        let loading = true;
+        let open = false;
+        let token = 0;
+        let detach = null;
+        const triggerLabel = el("span");
+        const trigger = el("button", {
+          type: "button",
+          className: "arc-assistant-picker-trigger",
+          "aria-haspopup": "dialog",
+          "aria-expanded": "false",
+          onClick: () => (open ? close() : show()),
+        }, triggerLabel);
+        const search = el("input", { type: "text", placeholder: "Search models...", "aria-label": "Search models" });
+        const list = el("div", { className: "arc-assistant-picker-list" });
+        const empty = el("p", { className: "arc-assistant-picker-empty" });
+        const providerList = el("div");
+        const popover = el("div", { className: "arc-assistant-picker-popover", role: "dialog", "aria-label": "Model", hidden: true }, [
+          el("div", { className: "arc-assistant-picker-main" }, [
+            el("label", { className: "arc-assistant-picker-search" }, [el("span", { html: ICONS.search }), search]),
+            list,
+            empty,
+          ]),
+          el("div", { className: "arc-assistant-picker-providers" }, [el("h4", { text: "Provider" }), providerList]),
+        ]);
+        const root = el("span", { className: "arc-assistant-picker" }, [trigger, popover]);
+        holder.append(root);
+
+        const keyOf = (model) => `${model.providerID}/${model.modelID}`;
+        const pickedKey = () => (picked ? `${picked.providerID}/${picked.modelID}` : "");
+
+        const paintTrigger = () => {
+          const model = models.find((entry) => keyOf(entry) === pickedKey());
+          const label = model?.name || (picked ? picked.modelID : "Provider default");
+          triggerLabel.textContent = label;
+          trigger.title = model ? `${model.name} · ${model.providerName}` : label;
+        };
+
+        const paintList = () => {
+          const needle = query.trim().toLowerCase();
+          const shown = models.filter((model) => `${model.name} ${model.providerName}`.toLowerCase().includes(needle));
+          list.replaceChildren(...shown.map((model) => {
+            const active = keyOf(model) === pickedKey();
+            const choose = () => {
+              picked = { providerID: model.providerID, modelID: model.modelID };
+              api.storage.set("model", picked);
+              paintTrigger();
+              close();
+              trigger.focus();
+            };
+            return el("button", { type: "button", className: `arc-assistant-picker-option${active ? " selected" : ""}`, onClick: choose }, [
+              el("span", {}, [model.name, el("small", { text: model.providerName })]),
+              active ? el("span", { html: ICONS.check }) : null,
+            ]);
+          }));
+          empty.textContent = loading ? "Loading models..." : models.length ? "No matching models." : "No models found.";
+          empty.hidden = shown.length > 0;
+        };
+
+        const paintProviders = () => {
+          const entries = [{ id: "", label: "Active Agents provider" }, ...providers];
+          providerList.replaceChildren(...entries.map((entry) => {
+            const pickProvider = () => {
+              if (entry.id === providerId) return;
+              providerId = entry.id;
+              api.storage.set("providerInstanceId", entry.id);
+              api.storage.remove("model");
+              picked = null;
+              query = "";
+              search.value = "";
+              paint();
+              void load();
+            };
+            return el("button", { type: "button", className: entry.id === providerId ? "selected" : "", onClick: pickProvider }, [
+              el("span", { text: entry.label }),
+              entry.id === providerId ? el("span", { html: ICONS.check }) : null,
+            ]);
+          }));
+        };
+
+        const paint = () => {
+          paintTrigger();
+          if (!open) return;
+          paintList();
+          paintProviders();
+        };
+
+        const place = () => {
+          const rect = trigger.getBoundingClientRect();
+          const width = Math.min(540, window.innerWidth - 24);
+          const height = Math.min(380, window.innerHeight * 0.6);
+          popover.style.width = `${width}px`;
+          popover.style.height = `${height}px`;
+          popover.style.left = `${Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8))}px`;
+          if (rect.bottom + height + 8 > window.innerHeight) {
+            popover.style.top = "";
+            popover.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+          } else {
+            popover.style.bottom = "";
+            popover.style.top = `${rect.bottom + 6}px`;
+          }
+        };
+
+        const close = () => {
+          if (!open) return;
+          open = false;
+          popover.hidden = true;
+          trigger.setAttribute("aria-expanded", "false");
+          if (detach) detach();
+          detach = null;
+        };
+
+        const show = () => {
+          if (open) return;
+          open = true;
+          popover.hidden = false;
+          trigger.setAttribute("aria-expanded", "true");
+          place();
+          paint();
+          const onPointerDown = (event) => { if (!root.contains(event.target)) close(); };
+          const onKey = (event) => { if (event.key === "Escape") { close(); trigger.focus(); } };
+          window.addEventListener("mousedown", onPointerDown, true);
+          window.addEventListener("keydown", onKey);
+          window.addEventListener("resize", place);
+          window.addEventListener("scroll", place, true);
+          detach = () => {
+            window.removeEventListener("mousedown", onPointerDown, true);
+            window.removeEventListener("keydown", onKey);
+            window.removeEventListener("resize", place);
+            window.removeEventListener("scroll", place, true);
+          };
+          search.focus();
+          void load();
+        };
+
+        const load = async () => {
+          const run = ++token;
+          loading = true;
+          if (open) paintList();
+          const id = providerId || (await api.agents.providerStatus().catch(() => null))?.instanceId;
+          const next = id ? await api.agents.models(id).catch(() => []) : [];
+          if (run !== token) return;
+          models = next;
+          loading = false;
+          paint();
+        };
+
+        search.addEventListener("input", () => { query = search.value; paintList(); });
+        void load();
+        return { dispose: close };
+      };
+
       const renderChats = () => {
         if (!alive) return;
         const data = loadChats();
@@ -2268,21 +2463,11 @@ export function activate(api) {
         if (!alive) return;
         for (const control of controls) control.dispose();
         controls = [];
-        const savedModel = api.storage.get("model", null);
         const colorMode = api.configuration.get("robotColorMode", "theme");
         const auto = api.configuration.get("autoMode", false);
         settingsHost.replaceChildren(
           section("Brain", "Uses the login you already have in Agents. Assistant chats stay out of the Agents tab.", [
-            row("Provider", "Which Agents provider answers.", select("Provider", [{ value: "", label: "Active Agents provider" }, ...providers.map((provider) => ({ value: provider.id, label: provider.label }))], api.storage.get("providerInstanceId", ""), (value) => {
-              api.storage.set("providerInstanceId", value);
-              api.storage.remove("model");
-              void loadModels();
-            })),
-            row("Model", "New chats use this model.", select("Model", [{ value: "", label: "Provider default" }, ...models.map((model) => ({ value: JSON.stringify({ providerID: model.providerID, modelID: model.modelID }), label: model.name || model.modelID }))], savedModel ? JSON.stringify({ providerID: savedModel.providerID, modelID: savedModel.modelID }) : "", (value) => {
-              if (value) api.storage.set("model", JSON.parse(value));
-              else api.storage.remove("model");
-              renderSettings();
-            })),
+            row("Model", "Provider and model for new chats, the same setup as the Agents tab.", mountControl(modelPicker)),
           ]),
           section("Permissions", auto ? "Auto mode is on: the assistant edits files, runs commands, and changes Arc without asking. Code edits apply without a diff." : "Reading files and editor context is always allowed.", [
             row("Auto mode", "Let the assistant act without asking for permission.", toggle("autoMode", false, "Auto mode"), { toggle: true }),
@@ -2338,16 +2523,10 @@ export function activate(api) {
           ]),
         );
       };
-      const loadModels = async () => {
-        const providerId = api.storage.get("providerInstanceId", "") || (await api.agents.providerStatus().catch(() => null))?.instanceId;
-        models = providerId ? await api.agents.models(providerId).catch(() => []) : [];
-        renderSettings();
-      };
       void api.agents.providers().then((list) => {
         providers = list.filter((provider) => provider.kind === "protocol");
         renderSettings();
       }).catch(() => undefined);
-      void loadModels();
       renderChats();
       renderSettings();
       chatListeners.add(renderChats);
