@@ -369,12 +369,37 @@ const CSS = `
 .arc-assistant-robot[data-shape="blob"] { --arc-robot-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; --arc-robot-w: calc(42 * var(--u)); }
 .arc-assistant-robot[data-shape="capsule"] { --arc-robot-radius: calc(999 * var(--u)); --arc-robot-w: calc(50 * var(--u)); --arc-robot-h: calc(34 * var(--u)); }
 .arc-assistant-robot:active { cursor: grabbing; }
+/* The tilt carries the whole character; it must stay off .arc-assistant-shell because the moods own that transform. */
+.arc-assistant-tilt {
+  display: grid; place-items: center;
+  transform: perspective(calc(240 * var(--u))) rotateX(var(--arc-robot-pitch, 0deg)) rotateY(var(--arc-robot-yaw, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 160ms ease-out;
+}
+.arc-assistant-shadow {
+  position: absolute; left: 50%; bottom: calc(1 * var(--u)); width: calc(26 * var(--u)); height: calc(6 * var(--u)); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at center, color-mix(in srgb, black 26%, transparent) 0%, transparent 72%);
+  transform: translateX(calc(-50% + var(--arc-shadow-x, 0) * var(--u))) scaleX(var(--arc-shadow-scale, 1));
+  transition: transform 160ms ease-out;
+}
 .arc-assistant-shell {
   position: relative; width: var(--arc-robot-w); height: var(--arc-robot-h); display: grid; place-items: center;
-  background: var(--arc-robot-body, var(--app-text));
+  background: radial-gradient(circle at var(--arc-light-x, 34%) var(--arc-light-y, 28%), color-mix(in srgb, white 42%, var(--arc-robot-body, var(--app-text))) 0%, color-mix(in srgb, white 12%, var(--arc-robot-body, var(--app-text))) 26%, var(--arc-robot-body, var(--app-text)) 58%);
   border-radius: var(--arc-robot-radius);
+  transform-style: preserve-3d;
   transition: border-radius 420ms var(--ease-standard), transform 420ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
   animation: arc-assistant-breathe 4.2s ease-in-out infinite;
+}
+/* Depth is a stack of darkened copies behind the front face; each one inherits the live shape. */
+.arc-assistant-layer {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: var(--arc-robot-body, var(--app-text));
+  filter: brightness(calc(1 - var(--arc-layer-shade, 0)));
+  transform: translateZ(calc(var(--arc-layer-z, 0) * var(--u) * 1.4));
+}
+.arc-assistant-shell::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 calc(-5 * var(--u)) calc(9 * var(--u)) color-mix(in srgb, black 20%, transparent);
 }
 .arc-assistant-robot:focus-visible .arc-assistant-shell { box-shadow: 0 0 0 calc(2 * var(--u)) var(--app-canvas), 0 0 0 calc(4 * var(--u)) var(--app-focus-ring); }
 .arc-assistant-ring {
@@ -409,6 +434,7 @@ const CSS = `
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
 .arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
+/* Note: the sleep opacity flattens the depth stack, which is fine because sleep never tilts. */
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
 .arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.2 * var(--u)); }
 
@@ -575,7 +601,7 @@ const CSS = `
 .arc-assistant-svg { display: inline-flex; }
 
 @media (prefers-reduced-motion: reduce) {
-  .arc-assistant-shell, .arc-assistant-eye, .arc-assistant-eyes, .arc-assistant-ring, .arc-assistant-bubble, .arc-assistant-box, .arc-assistant-typing span, .arc-assistant-dot, .arc-assistant-send { animation: none !important; transition: none !important; }
+  .arc-assistant-shell, .arc-assistant-tilt, .arc-assistant-shadow, .arc-assistant-eye, .arc-assistant-eyes, .arc-assistant-ring, .arc-assistant-bubble, .arc-assistant-box, .arc-assistant-typing span, .arc-assistant-dot, .arc-assistant-send { animation: none !important; transition: none !important; }
   .arc-assistant-robot[data-mood="listen"] .arc-assistant-ring { opacity: 1; }
 }
 `;
@@ -753,13 +779,23 @@ export function activate(api) {
   // ----- Overlay: robot, chat box, and speech bubble -----
   const root = el("div", { className: "arc-assistant-root" });
   const eyes = el("div", { className: "arc-assistant-eyes" }, [el("span", { className: "arc-assistant-eye" }), el("span", { className: "arc-assistant-eye" })]);
+  const depth = Array.from({ length: 6 }, (_, index) => {
+    const layer = el("span", { className: "arc-assistant-layer", "aria-hidden": "true" });
+    layer.style.setProperty("--arc-layer-z", String(-(index + 1)));
+    layer.style.setProperty("--arc-layer-shade", (0.1 + index * 0.055).toFixed(3));
+    return layer;
+  });
+  const shell = el("span", { className: "arc-assistant-shell" }, [...depth, el("span", { className: "arc-assistant-ring" }), eyes]);
   const robot = el("button", {
     type: "button",
     className: "arc-assistant-robot",
     "aria-label": "Arc Assistant",
     "aria-haspopup": "dialog",
     "aria-expanded": "false",
-  }, el("span", { className: "arc-assistant-shell" }, [el("span", { className: "arc-assistant-ring" }), eyes]));
+  }, [
+    el("span", { className: "arc-assistant-shadow", "aria-hidden": "true" }),
+    el("span", { className: "arc-assistant-tilt" }, shell),
+  ]);
 
   const messages = el("div", { className: "arc-assistant-messages", role: "log", "aria-label": "Assistant conversation" });
   const listening = el("div", { className: "arc-assistant-listening", "aria-live": "polite", hidden: true });
@@ -845,6 +881,12 @@ export function activate(api) {
     robot.style.setProperty("--arc-eye-look-y", "0");
     robot.style.setProperty("--arc-eye-tilt-x", "0");
     robot.style.setProperty("--arc-eye-tilt-y", "0");
+    robot.style.setProperty("--arc-robot-pitch", "0deg");
+    robot.style.setProperty("--arc-robot-yaw", "0deg");
+    robot.style.setProperty("--arc-light-x", "34%");
+    robot.style.setProperty("--arc-light-y", "28%");
+    robot.style.setProperty("--arc-shadow-x", "0");
+    robot.style.setProperty("--arc-shadow-scale", "1");
   };
   const setMood = (next, { revertAfter } = {}) => {
     mood = next;
@@ -882,6 +924,13 @@ export function activate(api) {
       robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * reach * eyeFollow).toFixed(2));
       robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
       robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
+      // The body turns toward the pointer and the light stays put, so the highlight slides across the surface.
+      robot.style.setProperty("--arc-robot-pitch", `${(-ny * tilt).toFixed(1)}deg`);
+      robot.style.setProperty("--arc-robot-yaw", `${(nx * tilt).toFixed(1)}deg`);
+      robot.style.setProperty("--arc-light-x", `${(34 - nx * 16).toFixed(1)}%`);
+      robot.style.setProperty("--arc-light-y", `${(28 - ny * 14).toFixed(1)}%`);
+      robot.style.setProperty("--arc-shadow-x", (-nx * 1.5).toFixed(1));
+      robot.style.setProperty("--arc-shadow-scale", (1 - Math.abs(nx) * 0.12).toFixed(2));
     });
   };
   const onPointerMove = (event) => {
