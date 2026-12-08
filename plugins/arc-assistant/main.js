@@ -388,7 +388,7 @@ const CSS = `
 }
 .arc-assistant-eye {
   width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
-  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(calc(var(--arc-eye-scale-x, 1) * var(--arc-eye-open, 1)), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
+  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(var(--arc-eye-scale-x, 1), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
 /* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
