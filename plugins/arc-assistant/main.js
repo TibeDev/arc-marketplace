@@ -388,9 +388,9 @@ const CSS = `
 }
 .arc-assistant-eye {
   width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
+  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(calc(var(--arc-eye-scale-x, 1) * var(--arc-eye-open, 1)), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
   transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
 }
-.arc-assistant-robot.is-blinking .arc-assistant-eye { transform: scaleY(0.1); }
 /* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
 .arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
 .arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
@@ -424,6 +424,30 @@ const CSS = `
   height: calc((12 + 4 * var(--arc-voice, 0)) * var(--u));
   transition: height 90ms ease-out, width 420ms var(--ease-standard), border-radius 420ms var(--ease-standard);
 }
+
+/* Eye expressions, Grok Bot style: the face is the two eyes, so each expression is a shape change. */
+.arc-assistant-robot[data-expression="attentive"] { --arc-eye-scale-x: 1.12; --arc-eye-scale-y: 1.1; }
+.arc-assistant-robot[data-expression="curious"] { --arc-eye-shift-y: -1.2; --arc-eye-scale-x: 1.08; --arc-eye-angle: -5deg; }
+.arc-assistant-robot[data-expression="surprised"] { --arc-eye-scale-x: 1.28; --arc-eye-scale-y: 1.32; }
+.arc-assistant-robot[data-expression="surprised"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
+.arc-assistant-robot[data-expression="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.62 * var(--u)); border-radius: 999px 999px calc(3 * var(--u)) calc(3 * var(--u)); }
+.arc-assistant-robot[data-expression="laughing"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.8 * var(--u)); border-radius: 999px 999px calc(4 * var(--u)) calc(4 * var(--u)); }
+.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.45 * var(--u)); }
+.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:first-child { --arc-eye-angle: 20deg; }
+.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:last-child { --arc-eye-angle: -20deg; }
+.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.7 * var(--u)); --arc-eye-shift-y: 1; }
+.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye:first-child { --arc-eye-angle: -14deg; }
+.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye:last-child { --arc-eye-angle: 14deg; }
+.arc-assistant-robot[data-expression="suspicious"] .arc-assistant-eye:first-child { --arc-eye-scale-y: 0.4; --arc-eye-angle: 8deg; }
+.arc-assistant-robot[data-expression="suspicious"] .arc-assistant-eye:last-child { --arc-eye-scale-x: 1.1; --arc-eye-scale-y: 1.15; }
+.arc-assistant-robot[data-expression="confused"] .arc-assistant-eye:first-child { --arc-eye-scale-x: 0.8; --arc-eye-scale-y: 0.85; --arc-eye-shift-y: 1.4; }
+.arc-assistant-robot[data-expression="confused"] .arc-assistant-eye:last-child { --arc-eye-scale-x: 1.12; --arc-eye-scale-y: 1.08; --arc-eye-shift-y: -1; }
+.arc-assistant-robot[data-expression="bored"] .arc-assistant-eye { width: calc(var(--arc-eye-thickness, 8) * 1.4 * var(--u)); height: calc(var(--arc-eye-height, 10) * 0.22 * var(--u)); }
+.arc-assistant-robot[data-expression="sleepy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.28 * var(--u)); --arc-eye-shift-y: 1.4; }
+.arc-assistant-robot[data-expression="shy"] { --arc-eye-scale-x: 0.86; --arc-eye-scale-y: 0.9; --arc-eye-shift-y: 1.6; --arc-eye-angle: -6deg; }
+/* Blink and wink fold the eye away without fighting an expression's own scale. */
+.arc-assistant-robot.is-blinking { --arc-eye-open: 0.08; }
+.arc-assistant-robot.is-winking .arc-assistant-eye:last-child { --arc-eye-open: 0.08; }
 @keyframes arc-assistant-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @keyframes arc-assistant-morph {
   0%, 100% { border-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; }
@@ -846,23 +870,70 @@ export function activate(api) {
     robot.style.setProperty("--arc-eye-tilt-x", "0");
     robot.style.setProperty("--arc-eye-tilt-y", "0");
   };
+  const MOOD_EXPRESSION = { idle: "neutral", listen: "attentive", think: "curious", speak: "neutral", happy: "happy", error: "angry", sleep: "sleepy" };
+  let expressionTimer = 0;
+  const setExpression = (next, { revertAfter } = {}) => {
+    robot.dataset.expression = next;
+    if (expressionTimer) api.timers.clearTimeout(expressionTimer);
+    expressionTimer = revertAfter ? api.timers.setTimeout(() => setExpression(MOOD_EXPRESSION[mood] ?? "neutral"), revertAfter) : 0;
+  };
   const setMood = (next, { revertAfter } = {}) => {
     mood = next;
     robot.dataset.mood = next;
+    setExpression(MOOD_EXPRESSION[next] ?? "neutral");
     if (next !== "idle") resetEyeLook();
     if (moodTimer) api.timers.clearTimeout(moodTimer);
     moodTimer = revertAfter ? api.timers.setTimeout(() => setMood("idle"), revertAfter) : 0;
   };
+  const blink = (hold = 130) => {
+    robot.classList.add("is-blinking");
+    api.timers.setTimeout(() => robot.classList.remove("is-blinking"), hold);
+  };
+  const wink = () => {
+    robot.classList.add("is-winking");
+    api.timers.setTimeout(() => robot.classList.remove("is-winking"), 240);
+  };
   const scheduleBlink = () => {
     api.timers.setTimeout(() => {
       if (!reducedMotion.matches && (mood === "idle" || mood === "happy")) {
-        robot.classList.add("is-blinking");
-        api.timers.setTimeout(() => robot.classList.remove("is-blinking"), 130);
+        blink(mood === "idle" && Math.random() < 0.15 ? 260 : 130);
+        if (Math.random() < 0.18) api.timers.setTimeout(() => blink(110), 300);
       }
       scheduleBlink();
     }, 2600 + Math.random() * 3400);
   };
+  // Ambient life: glances, blinks and small faces only while the pointer is away and the bot is idle.
+  const glance = () => {
+    const nx = Math.random() * 1.8 - 0.9;
+    const ny = Math.random() * 1.8 - 0.9;
+    const tilt = 7 * eyeFollow;
+    robot.style.setProperty("--arc-eye-look-x", (nx * 3.2 * eyeFollow).toFixed(2));
+    robot.style.setProperty("--arc-eye-look-y", (ny * 2.4 * eyeFollow).toFixed(2));
+    robot.style.setProperty("--arc-eye-tilt-x", (-ny * tilt).toFixed(1));
+    robot.style.setProperty("--arc-eye-tilt-y", (nx * tilt).toFixed(1));
+    api.timers.setTimeout(() => {
+      if (mood === "idle" && Date.now() - lastPointerAt > 2000) resetEyeLook();
+    }, 500 + Math.random() * 600);
+  };
+  const scheduleAmbient = () => {
+    api.timers.setTimeout(() => {
+      const quiet = Date.now() - lastPointerAt > 2500;
+      if (!reducedMotion.matches && mood === "idle" && !document.hidden && quiet) {
+        const roll = Math.random();
+        if (roll < 0.38) glance();
+        else if (roll < 0.55) blink(120);
+        else if (roll < 0.65) wink();
+        else if (roll < 0.75) setExpression("happy", { revertAfter: 1300 });
+        else if (roll < 0.83) setExpression("curious", { revertAfter: 1600 });
+        else if (roll < 0.9) setExpression("suspicious", { revertAfter: 1600 });
+        else if (roll < 0.96) setExpression("surprised", { revertAfter: 900 });
+        else setExpression("bored", { revertAfter: 1500 });
+      }
+      scheduleAmbient();
+    }, 5000 + Math.random() * 7000);
+  };
   let pointer = null;
+  let lastPointerAt = 0;
   let lookFrame = 0;
   let pointerDown = false;
   let editorSelecting = false;
@@ -886,6 +957,7 @@ export function activate(api) {
   };
   const onPointerMove = (event) => {
     pointer = { x: event.clientX, y: event.clientY };
+    lastPointerAt = Date.now();
     lookAtPointer();
     if (pointerDown && editorSelecting && !drag && api.configuration.get("followSelection", false)) {
       followTarget = clampPosition(followPoint(pointer), viewport(), robotSize);
@@ -915,7 +987,7 @@ export function activate(api) {
   api.timers.setInterval(() => {
     const idle = api.window.getIdleTime() > SLEEP_AFTER_MS;
     if (idle && mood === "idle" && box.hidden && bubble.hidden) setMood("sleep");
-    else if (!idle && mood === "sleep") setMood("idle");
+    else if (!idle && mood === "sleep") { setMood("idle"); setExpression("surprised", { revertAfter: 1100 }); }
   }, 5000);
 
   // ----- Chat box and bubble placement -----
@@ -2093,6 +2165,7 @@ export function activate(api) {
   placeRobot();
   setMood("idle");
   scheduleBlink();
+  scheduleAmbient();
 
   // ----- Assistant tab -----
   api.ui.registerPanel({
