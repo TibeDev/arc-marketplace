@@ -2360,8 +2360,7 @@ export function activate(api) {
         };
 
         const paintProviders = () => {
-          const entries = [{ id: "", label: "Active Agents provider", driver: driverFor(picked?.providerID || providerId) }, ...providers];
-          providerList.replaceChildren(...entries.map((entry) => {
+          providerList.replaceChildren(...providers.map((entry) => {
             const pickProvider = () => {
               if (entry.id === providerId) return;
               providerId = entry.id;
@@ -2441,6 +2440,7 @@ export function activate(api) {
           if (open) paintList();
           const status = providerId ? null : await api.agents.providerStatus().catch(() => null);
           if (status?.driver) activeDriver = status.driver;
+          if (!providerId && status?.instanceId) providerId = status.instanceId;
           const id = providerId || status?.instanceId;
           const next = id ? await api.agents.models(id).catch(() => []) : [];
           if (run !== token) return;
