@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T00:26:27.753Z",
+  "generatedAt": "2026-12-08T00:29:16.190Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -19,8 +19,8 @@
         },
         {
           "path": "main.js",
-          "size": 139615,
-          "sha256": "6776cfb5a7cc58a4ca5ebe8044153b5631c0cfe588b88ffb116ddfe01223756e"
+          "size": 139657,
+          "sha256": "23668ec52d86433e29954bc632a7cc39d8ad2020038fcb6ceaccf4c4614025ca"
         },
         {
           "path": "plugin.json",
