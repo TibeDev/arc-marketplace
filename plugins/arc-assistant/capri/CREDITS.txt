@@ -1,0 +1,14 @@
+Capri skin assets
+
+The sprite strips in this folder (perch.png, perch_music.png, perch_talk.png,
+perch_glitch.png, idle.png, dance.png, laydown_sleep.png, walk.png) are copied
+unmodified from the Capri desktop companion project:
+https://github.com/lachydotmcg/capri-desktop
+
+Required Notice: Copyright 2026 Lachy (https://github.com/lachydotmcg)
+Required Notice: Anyone who uses Capri's code, art, animations or any of its other assets must credit the Capri project (https://github.com/lachydotmcg/capri-desktop). Capri's art and animations are by her artist, who prefers to stay private. Parts made by others keep their own licences, listed in its README.
+
+Capri is licensed under the PolyForm Noncommercial License 1.0.0:
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+Capri is an unofficial fan project and is not endorsed by CD PROJEKT RED.

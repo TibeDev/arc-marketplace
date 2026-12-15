@@ -1,17 +1,62 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-08T01:22:59.380Z",
+  "generatedAt": "2026-12-15T19:02:36.233Z",
   "plugins": [
     {
       "id": "arc-assistant",
       "type": "plugin",
       "name": "Arc Assistant",
-      "version": "0.8.16",
-      "description": "A floating robot assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider.",
+      "version": "0.9.0",
+      "description": "A floating assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider. Robot by default, or switch to the Capri skin.",
       "author": "Arc",
       "repository": "https://github.com/TibeDev/arc-marketplace",
       "path": "plugins/arc-assistant",
       "files": [
+        {
+          "path": "capri/CREDITS.txt",
+          "size": 856,
+          "sha256": "98569564df35e77fd0a383bbed1684710650f2e880764191e2943c760d74362e"
+        },
+        {
+          "path": "capri/dance.png",
+          "size": 141334,
+          "sha256": "133e7264f411391257fbb5795d47631b6c4d9b612f9975c9a703f90c6e48c152"
+        },
+        {
+          "path": "capri/idle.png",
+          "size": 196009,
+          "sha256": "a3657cdd00c8b730b215510a8ed3599b6c646a4b2e953d68399ac8afaf9cd0a1"
+        },
+        {
+          "path": "capri/laydown_sleep.png",
+          "size": 342506,
+          "sha256": "5a747bbe66379e4f65f3f398a97198d8182eac5cd52c40aa4bf4ba8f3905dc49"
+        },
+        {
+          "path": "capri/perch_glitch.png",
+          "size": 118537,
+          "sha256": "195c2e1b0c87a8ac0f37438f899e8fee9248fa488f3437f7e001b1a88e2ccb1f"
+        },
+        {
+          "path": "capri/perch_music.png",
+          "size": 428084,
+          "sha256": "358a49b783ada47453f3a64113310121a2e6379749492109f31a5c943fe0cf15"
+        },
+        {
+          "path": "capri/perch_talk.png",
+          "size": 343139,
+          "sha256": "0f2cdeb193b805dd379d05cb8fc6a8ea1dcba1b197ad3c0731204d91862069d7"
+        },
+        {
+          "path": "capri/perch.png",
+          "size": 342635,
+          "sha256": "431e418dcb419d92a2893ec026493ce9fd8b6e5942b76c734e53c459ff9df66b"
+        },
+        {
+          "path": "capri/walk.png",
+          "size": 99529,
+          "sha256": "68d8cc71cde4a240447f190136a075e10ef6f71520015cdee8ceefc202b2aebd"
+        },
         {
           "path": "icon.svg",
           "size": 395,
@@ -19,13 +64,13 @@
         },
         {
           "path": "main.js",
-          "size": 160496,
-          "sha256": "6fcd7c6f4732dd5b94dc3cdb9eb907d6b554b7bf7fed14add4ac8ee67cf4db5c"
+          "size": 165906,
+          "sha256": "794150ba8b52d9e91662e0a559b1351c6ee90ba6ae09ae3fab2e4113c2839112"
         },
         {
           "path": "plugin.json",
-          "size": 421,
-          "sha256": "f6ba5813f14f6ef8b7190c4a3eb67158d1810b47e406a84f21661ce11e5fba06"
+          "size": 461,
+          "sha256": "6d4062434abd641b285842310d3340b5d1e0fe9477ccf3abf471d380a77280fe"
         }
       ],
       "tags": [

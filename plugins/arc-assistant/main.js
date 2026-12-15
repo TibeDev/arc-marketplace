@@ -22,6 +22,20 @@ const ROBOT_SHAPES = [
   { value: "blob", label: "Blob" },
   { value: "capsule", label: "Capsule" },
 ];
+const ROBOT_SKINS = [
+  { value: "robot", label: "Robot" },
+  { value: "capri", label: "Capri" },
+];
+export const CAPRI_CLIPS = {
+  idle: { file: "capri/perch.png", frames: 60, fps: 30, width: 49, height: 96 },
+  listen: { file: "capri/perch_music.png", frames: 60, fps: 30, width: 49, height: 96 },
+  think: { file: "capri/idle.png", frames: 60, fps: 24, width: 29, height: 96 },
+  speak: { file: "capri/perch_talk.png", frames: 60, fps: 30, width: 49, height: 96 },
+  happy: { file: "capri/dance.png", frames: 16, fps: 16, width: 60, height: 96 },
+  error: { file: "capri/perch_glitch.png", frames: 10, fps: 15, width: 72, height: 96 },
+  sleep: { file: "capri/laydown_sleep.png", frames: 60, fps: 30, width: 98, height: 66 },
+  follow: { file: "capri/walk.png", frames: 12, fps: 12, width: 60, height: 96 },
+};
 const EDGE_SNAP = 24;
 const RELEASE_GRACE_MS = 220;
 const BLUR_GRACE_MS = 400;
@@ -156,6 +170,25 @@ export function endsHeldShortcut(event, shortcut) {
 export function robotBoxSize(scale) {
   const factor = Math.min(ROBOT_SCALE.max, Math.max(ROBOT_SCALE.min, Number(scale) || 1));
   return { width: Math.round(ROBOT_SIZE.width * factor), height: Math.round(ROBOT_SIZE.height * factor) };
+}
+
+export function skinFor(value) {
+  return value === "capri" ? "capri" : "robot";
+}
+
+export function capriClipForMood(mood) {
+  return CAPRI_CLIPS[mood] ?? CAPRI_CLIPS.idle;
+}
+
+/** Sprite rect on screen: sprite sits at the button bottom, centered, overflowing above the button. Bubble and box anchor here in Capri skin so they clear the head. */
+export function capriAnchorRect(drawn, robotSize, clip, scale) {
+  const width = clip.width * scale;
+  const height = clip.height * scale;
+  return { x: drawn.x + (robotSize.width - width) / 2, y: drawn.y + robotSize.height - height, width, height };
+}
+
+export function capriPalette() {
+  return { body: "#ff2e88", eye: "#1d1024" };
 }
 
 /** Robot body and eye colors from the selected editor color theme, or a custom color with contrasting eyes. */
@@ -354,6 +387,20 @@ function formatWhen(iso) {
 
 // ---------- Styles ----------
 
+const CAPRI_CSS = Object.entries(CAPRI_CLIPS).map(([mood, clip]) => `
+.arc-assistant-robot[data-skin="capri"][data-mood="${mood}"] .arc-assistant-capri {
+  width: calc(${clip.width} * var(--u)); height: calc(${clip.height} * var(--u));
+}
+.arc-assistant-robot[data-skin="capri"][data-mood="${mood}"] .arc-assistant-capri-strip {
+  background-image: var(--arc-capri-${mood});
+  width: calc(${clip.frames * clip.width} * var(--u)); height: 100%;
+  background-size: 100% 100%;
+  animation: arc-capri-strip ${(clip.frames / clip.fps).toFixed(3)}s steps(${clip.frames}) infinite;
+}
+`).join("\n") + `
+@keyframes arc-capri-strip { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+`;
+
 const CSS = `
 .arc-assistant-root { position: fixed; inset: 0; pointer-events: none; z-index: calc(var(--z-plugin-overlay, 120) - 1); font-family: var(--font-ui); }
 .arc-assistant-root.is-hidden .arc-assistant-robot { display: none; }
@@ -404,6 +451,7 @@ const CSS = `
 .arc-assistant-robot[data-mood="think"] .arc-assistant-eyes { transform: rotate(-45deg); animation: arc-assistant-scan 1.4s ease-in-out infinite; }
 .arc-assistant-robot[data-mood="think"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
 .arc-assistant-robot[data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite; }
+.arc-assistant-robot[data-mood="follow"] .arc-assistant-shell { animation: arc-assistant-bounce 0.45s ease-in-out infinite; }
 .arc-assistant-robot[data-mood="speak"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-shell { animation: arc-assistant-hop 0.5s ease-out 1; }
 .arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
@@ -448,6 +496,14 @@ const CSS = `
 /* Blink and wink fold the eye away without fighting an expression's own scale. */
 .arc-assistant-robot.is-blinking { --arc-eye-open: 0.08; }
 .arc-assistant-robot.is-winking .arc-assistant-eye:last-child { --arc-eye-open: 0.08; }
+.arc-assistant-capri { display: none; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+.arc-assistant-capri-strip { display: block; height: 100%; background-repeat: no-repeat; pointer-events: none; }
+.arc-assistant-robot[data-skin="capri"].has-capri-sprites .arc-assistant-capri { display: block; }
+.arc-assistant-robot[data-skin="capri"].has-capri-sprites .arc-assistant-shell { display: none; }
+.arc-assistant-robot[data-skin="capri"]:focus-visible { outline: calc(2 * var(--u)) solid var(--app-focus-ring); outline-offset: calc(2 * var(--u)); border-radius: 12px; }
+.arc-assistant-root.is-capri .arc-assistant-bubble { box-shadow: 0 10px 30px color-mix(in srgb, black 28%, transparent), 0 2px 6px color-mix(in srgb, black 18%, transparent), 0 0 18px color-mix(in srgb, #22d3ee 55%, transparent); }
+.arc-assistant-root.is-capri .arc-assistant-box { border-color: #22d3ee; box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent), 0 2px 8px color-mix(in srgb, black 16%, transparent), 0 0 18px color-mix(in srgb, #ff2e88 45%, transparent); }
+${CAPRI_CSS}
 @keyframes arc-assistant-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 @keyframes arc-assistant-morph {
   0%, 100% { border-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; }
@@ -638,7 +694,7 @@ const CSS = `
 .arc-assistant-svg { display: inline-flex; }
 
 @media (prefers-reduced-motion: reduce) {
-  .arc-assistant-shell, .arc-assistant-eye, .arc-assistant-eyes, .arc-assistant-ring, .arc-assistant-bubble, .arc-assistant-box, .arc-assistant-typing span, .arc-assistant-dot, .arc-assistant-send { animation: none !important; transition: none !important; }
+  .arc-assistant-shell, .arc-assistant-eye, .arc-assistant-eyes, .arc-assistant-ring, .arc-assistant-bubble, .arc-assistant-box, .arc-assistant-typing span, .arc-assistant-dot, .arc-assistant-send, .arc-assistant-capri, .arc-assistant-capri-strip { animation: none !important; transition: none !important; }
   .arc-assistant-robot[data-mood="listen"] .arc-assistant-ring { opacity: 1; }
 }
 `;
@@ -746,6 +802,7 @@ export function activate(api) {
       showRobot: { type: "boolean", default: true, description: "Show the floating robot." },
       robotSize: { type: "number", minimum: ROBOT_SCALE.min, maximum: ROBOT_SCALE.max, default: 1, description: "Robot size." },
       robotShape: { type: "string", enum: ROBOT_SHAPES.map((shape) => shape.value), default: "pebble", description: "Robot body shape." },
+      robotSkin: { type: "string", enum: ROBOT_SKINS.map((skin) => skin.value), default: "robot", description: "Assistant appearance: robot or Capri." },
       robotColorMode: { type: "string", enum: ["theme", "accent", "custom"], default: "theme", description: "Match the theme, use the accent color, or a custom color." },
       robotColor: { type: "string", default: DEFAULT_ROBOT_COLOR, description: "Custom robot color (hex)." },
       robotEyeThickness: { type: "number", minimum: 3, maximum: 12, default: 8, description: "How thick each eye is." },
@@ -833,13 +890,14 @@ export function activate(api) {
   // ----- Overlay: robot, chat box, and speech bubble -----
   const root = el("div", { className: "arc-assistant-root" });
   const eyes = el("div", { className: "arc-assistant-eyes" }, [el("span", { className: "arc-assistant-eye" }), el("span", { className: "arc-assistant-eye" })]);
+  const capriSprite = el("span", { className: "arc-assistant-capri", "aria-hidden": "true" }, [el("span", { className: "arc-assistant-capri-strip" })]);
   const robot = el("button", {
     type: "button",
     className: "arc-assistant-robot",
     "aria-label": "Arc Assistant",
     "aria-haspopup": "dialog",
     "aria-expanded": "false",
-  }, el("span", { className: "arc-assistant-shell" }, [el("span", { className: "arc-assistant-ring" }), eyes]));
+  }, [el("span", { className: "arc-assistant-shell" }, [el("span", { className: "arc-assistant-ring" }), eyes]), capriSprite]);
 
   const messages = el("div", { className: "arc-assistant-messages", role: "log", "aria-label": "Assistant conversation" });
   const listening = el("div", { className: "arc-assistant-listening", "aria-live": "polite", hidden: true });
@@ -864,9 +922,22 @@ export function activate(api) {
     const value = Number(api.configuration.get(key, fallback));
     return Math.min(max, Math.max(min, Number.isFinite(value) ? value : fallback));
   };
+  let capriSpritesPromise = null;
+  const loadCapriSprites = () => {
+    if (capriSpritesPromise || !api.assets?.url) return capriSpritesPromise;
+    capriSpritesPromise = Promise.all(Object.entries(CAPRI_CLIPS).map(async ([mood, clip]) => {
+      const url = await api.assets.url(clip.file);
+      capriSprite.style.setProperty(`--arc-capri-${mood}`, `url("${url}")`);
+    })).then(() => robot.classList.add("has-capri-sprites")).catch(() => { capriSpritesPromise = null; });
+    return capriSpritesPromise;
+  };
   const applyLook = () => {
     robot.dataset.shape = api.configuration.get("robotShape", "pebble");
-    const palette = robotPalette(api.configuration.get("robotColorMode", "theme"), api.configuration.get("robotColor", DEFAULT_ROBOT_COLOR), api.themes.getColors());
+    const skin = skinFor(api.configuration.get("robotSkin", "robot"));
+    robot.dataset.skin = skin;
+    root.classList.toggle("is-capri", skin === "capri");
+    if (skin === "capri") void loadCapriSprites();
+    const palette = skin === "capri" ? capriPalette() : robotPalette(api.configuration.get("robotColorMode", "theme"), api.configuration.get("robotColor", DEFAULT_ROBOT_COLOR), api.themes.getColors());
     root.style.setProperty("--arc-robot-body", palette.body);
     root.style.setProperty("--arc-robot-eye", palette.eye);
     root.style.setProperty("--arc-eye-thickness", String(numberSetting("robotEyeThickness", 8, 3, 12)));
@@ -879,7 +950,9 @@ export function activate(api) {
     robot.style.height = `${robotSize.height}px`;
     robot.style.setProperty("--arc-robot-scale", String(scale));
     if (drawn) placeRobot();
-    robot.title = `Arc Assistant. ${api.keybindings.format(shortcutFor("ask"))} to ask, ${talkMode() === "toggle" ? "press" : "hold"} ${api.keybindings.format(shortcutFor("talk"))} to talk. Drag to move, double-click to recenter.`;
+    const name = skin === "capri" ? "Capri" : "Arc Assistant";
+    robot.setAttribute("aria-label", name);
+    robot.title = `${name}. ${api.keybindings.format(shortcutFor("ask"))} to ask, ${talkMode() === "toggle" ? "press" : "hold"} ${api.keybindings.format(shortcutFor("talk"))} to talk. Drag to move, double-click to recenter.`;
   };
   const applyVisibility = () => root.classList.toggle("is-hidden", !api.configuration.get("showRobot", true));
   api.themes.onChanged(() => applyLook());
@@ -926,7 +999,7 @@ export function activate(api) {
     robot.style.setProperty("--arc-eye-tilt-x", "0");
     robot.style.setProperty("--arc-eye-tilt-y", "0");
   };
-  const MOOD_EXPRESSION = { idle: "neutral", listen: "attentive", think: "curious", speak: "neutral", happy: "happy", error: "angry", sleep: "sleepy" };
+  const MOOD_EXPRESSION = { idle: "neutral", listen: "attentive", think: "curious", speak: "neutral", happy: "happy", error: "angry", sleep: "sleepy", follow: "attentive" };
   let expressionTimer = 0;
   const setExpression = (next, { revertAfter } = {}) => {
     robot.dataset.expression = next;
@@ -938,6 +1011,7 @@ export function activate(api) {
     robot.dataset.mood = next;
     setExpression(MOOD_EXPRESSION[next] ?? "neutral");
     if (next !== "idle") resetEyeLook();
+    placeOverlays();
     if (moodTimer) api.timers.clearTimeout(moodTimer);
     moodTimer = revertAfter ? api.timers.setTimeout(() => setMood("idle"), revertAfter) : 0;
   };
@@ -1016,6 +1090,7 @@ export function activate(api) {
     lastPointerAt = Date.now();
     lookAtPointer();
     if (pointerDown && editorSelecting && !drag && api.configuration.get("followSelection", false)) {
+      if (mood === "idle") setMood("follow");
       followTarget = clampPosition(followPoint(pointer), viewport(), robotSize);
       glide();
     }
@@ -1035,6 +1110,7 @@ export function activate(api) {
   });
   api.editor.onSelectionChanged((context) => {
     editorSelecting = Boolean(context && context.selection && context.selection.from !== context.selection.to);
+    if (!editorSelecting && mood === "follow") setMood("idle");
     if (!editorSelecting && followTarget) {
       followTarget = null;
       glide();
@@ -1049,19 +1125,23 @@ export function activate(api) {
   // ----- Chat box and bubble placement -----
   const placeOverlays = () => {
     if (!drawn) return;
+    const scale = robotSize.width / ROBOT_SIZE.width;
+    const capri = skinFor(api.configuration.get("robotSkin", "robot")) === "capri" && robot.classList.contains("has-capri-sprites");
+    const anchor = capri ? capriAnchorRect(drawn, robotSize, capriClipForMood(robot.dataset.mood), scale) : drawn;
+    const anchorSize = capri ? anchor : robotSize;
     if (!box.hidden) {
       const size = sizeOf(box, { width: CHAT_SIZE.width, height: 120 });
       const point = box.dataset.anchor === "robot"
-        ? placeBesideRobot(drawn, size, viewport(), 10, robotSize)
+        ? placeBesideRobot(anchor, size, viewport(), 10, anchorSize)
         : placeBox(box.dataset.point ? JSON.parse(box.dataset.point) : { x: 0, y: 0 }, size, viewport());
       box.style.left = `${point.x}px`;
       box.style.top = `${point.y}px`;
     }
     if (!bubble.hidden) {
       const size = sizeOf(bubble, { width: BUBBLE_WIDTH, height: 60 });
-      const point = placeBesideRobot(drawn, size, viewport(), 14, robotSize);
-      bubble.dataset.side = point.y < drawn.y ? "above" : "below";
-      bubble.style.setProperty("--arc-tail-x", `${bubbleTailX(drawn.x + robotSize.width / 2 - point.x, size.width)}px`);
+      const point = placeBesideRobot(anchor, size, viewport(), 14, anchorSize);
+      bubble.dataset.side = point.y < anchor.y ? "above" : "below";
+      bubble.style.setProperty("--arc-tail-x", `${bubbleTailX(anchor.x + anchorSize.width / 2 - point.x, size.width)}px`);
       bubble.style.left = `${point.x}px`;
       bubble.style.top = `${point.y}px`;
     }
@@ -2207,6 +2287,7 @@ export function activate(api) {
     if (key.startsWith("shortcut.")) bindShortcuts();
     if (key === "followSelection" && !api.configuration.get("followSelection", false) && followTarget) {
       followTarget = null;
+      if (mood === "follow") setMood("idle");
       glide();
     }
     if (key === "autoMode") {
@@ -2504,6 +2585,7 @@ export function activate(api) {
           ]),
           section("Robot", null, [
             row("Show the robot", "Drag it anywhere; double-click it to recenter.", toggle("showRobot", true, "Show the robot"), { toggle: true }),
+            row("Appearance", "Capri art is from the Capri project; see capri/CREDITS.txt.", configSelect("robotSkin", "robot", "Assistant appearance", ROBOT_SKINS)),
             row("Size", null, (() => {
               const value = Number(api.configuration.get("robotSize", 1)) || 1;
               const output = el("output", { text: `${Math.round(value * 100)}%` });

@@ -213,3 +213,41 @@ describe("arc assistant bubble summary", () => {
   });
 });
 
+describe("arc assistant capri skin", () => {
+  it("defaults unknown skins to robot and keeps capri", () => {
+    expect(assistant.skinFor("capri")).toBe("capri");
+    expect(assistant.skinFor("robot")).toBe("robot");
+    expect(assistant.skinFor(undefined)).toBe("robot");
+    expect(assistant.skinFor("perch")).toBe("robot");
+  });
+
+  it("covers every mood with a clip, falling back to idle", () => {
+    for (const mood of ["idle", "listen", "think", "speak", "happy", "error", "sleep", "follow"]) {
+      const clip = assistant.capriClipForMood(mood);
+      expect(clip).toBe(assistant.CAPRI_CLIPS[mood]);
+      expect(clip.file.startsWith("capri/")).toBe(true);
+      expect(clip.file.endsWith(".png")).toBe(true);
+      expect(clip.frames > 0 && clip.fps > 0).toBe(true);
+      expect(clip.width > 0 && clip.height > 0).toBe(true);
+    }
+    expect(assistant.capriClipForMood("bogus")).toBe(assistant.CAPRI_CLIPS.idle);
+  });
+
+  it("walks while following a text selection", () => {
+    expect(assistant.capriClipForMood("follow")).toEqual({ file: "capri/walk.png", frames: 12, fps: 12, width: 60, height: 96 });
+  });
+
+  it("anchors overlays to the sprite rect, above the button top", () => {
+    const clip = assistant.CAPRI_CLIPS.idle;
+    const rect = assistant.capriAnchorRect({ x: 100, y: 200 }, { width: 52, height: 52 }, clip, 1);
+    expect(rect).toEqual({ x: 101.5, y: 156, width: 49, height: 96 });
+    expect(rect.y + rect.height).toBe(252);
+    const scaled = assistant.capriAnchorRect({ x: 100, y: 200 }, { width: 104, height: 104 }, clip, 2);
+    expect(scaled.y).toBe(200 + 104 - 192);
+  });
+
+  it("uses the capri neon palette", () => {
+    expect(assistant.capriPalette()).toEqual({ body: "#ff2e88", eye: "#1d1024" });
+  });
+});
+
