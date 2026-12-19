@@ -24,5 +24,5 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Add `plugins/<id>/plugin.json` and `main
 
 ```sh
 node scripts/build-registry.mjs --check
-node --test scripts/build-registry.test.mjs tests/
+node --test scripts/build-registry.test.mjs tests/*.test.mjs
 ```
