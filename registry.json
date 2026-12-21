@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 1,
-  "generatedAt": "2026-12-21T23:05:40.079Z",
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T23:24:48.032Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -10,7 +10,10 @@
       "description": "A floating assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider. Robot by default, or switch to the Capri skin.",
       "author": "Arc",
       "repository": "https://github.com/TibeDev/arc-marketplace",
-      "path": "plugins/arc-assistant",
+      "source": {
+        "kind": "marketplace",
+        "path": "plugins/arc-assistant"
+      },
       "files": [
         {
           "path": "capri/CREDITS.txt",
@@ -86,7 +89,10 @@
       "name": "Arc IDE MCP",
       "version": "1.0.1",
       "description": "Connect local MCP clients to Arc's workspace and live editor buffers.",
-      "path": "plugins/arc-ide-mcp",
+      "source": {
+        "kind": "marketplace",
+        "path": "plugins/arc-ide-mcp"
+      },
       "files": [
         {
           "path": "bridge.py",
@@ -124,7 +130,12 @@
       "description": "Write, compile, run, and debug Nife programs in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, and watches.",
       "author": "DauphinDM",
       "repository": "https://github.com/DauphinDM/arc-nife",
-      "path": "plugins/arc-nife",
+      "source": {
+        "kind": "github",
+        "repository": "DauphinDM/arc-nife",
+        "ref": "dacbead12a9dbf0e078ac51137d44543a108b6aa",
+        "path": "plugin"
+      },
       "files": [
         {
           "path": "icon.png",
@@ -157,7 +168,10 @@
       "version": "1.0.0",
       "description": "Material Design dark palette in cool blue-greys.",
       "author": "Arc",
-      "path": "themes/atom-material",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/atom-material"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -178,7 +192,10 @@
       "version": "1.0.0",
       "description": "Soothing pastel palette on a deep aubergine dark background.",
       "author": "Arc",
-      "path": "themes/catppuccin-mocha",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/catppuccin-mocha"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -199,7 +216,10 @@
       "version": "1.0.0",
       "description": "Warm roasted browns with amber accents.",
       "author": "Arc",
-      "path": "themes/coffee",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/coffee"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -220,7 +240,10 @@
       "version": "1.0.0",
       "description": "Neon cyan and magenta across a deep blue-black editor.",
       "author": "Arc",
-      "path": "themes/cyberpunk-neo",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/cyberpunk-neo"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -241,7 +264,10 @@
       "version": "1.0.0",
       "description": "Muted neutral dark theme with soft blue accents.",
       "author": "Arc",
-      "path": "themes/dark",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/dark"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -261,7 +287,10 @@
       "name": "Discord Agents",
       "version": "1.0.0",
       "description": "Turn Discord server channels into Arc Agents chats with two-way sync between Discord and the desktop.",
-      "path": "plugins/discord",
+      "source": {
+        "kind": "marketplace",
+        "path": "plugins/discord"
+      },
       "files": [
         {
           "path": "icon.svg",
@@ -299,7 +328,10 @@
       "version": "1.0.0",
       "description": "Classic Dracula palette with vivid purple, pink, and cyan on charcoal.",
       "author": "Arc",
-      "path": "themes/dracula",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/dracula"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -320,7 +352,10 @@
       "version": "1.0.0",
       "description": "Forest-inspired green and warm beige on a hard dark background.",
       "author": "Arc",
-      "path": "themes/everforest-dark-hard",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/everforest-dark-hard"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -340,7 +375,10 @@
       "name": "Live Server",
       "version": "1.0.2",
       "description": "Preview the current workspace through a local web server.",
-      "path": "plugins/live-server",
+      "source": {
+        "kind": "marketplace",
+        "path": "plugins/live-server"
+      },
       "files": [
         {
           "path": "icon.svg",
@@ -372,7 +410,10 @@
       "version": "1.0.0",
       "description": "Clean, high-contrast light theme with a crisp marble-white editor.",
       "author": "Arc",
-      "path": "themes/marble",
+      "source": {
+        "kind": "marketplace",
+        "path": "themes/marble"
+      },
       "files": [
         {
           "path": "theme.json",
@@ -392,7 +433,10 @@
       "name": "Media controls",
       "version": "1.0.1",
       "description": "Floating MPRIS media controls with previous, play/pause, next, and player switching.",
-      "path": "plugins/media-controls",
+      "source": {
+        "kind": "marketplace",
+        "path": "plugins/media-controls"
+      },
       "files": [
         {
           "path": "icon.svg",

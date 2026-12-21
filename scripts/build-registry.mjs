@@ -2,14 +2,20 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
+const SCHEMA_VERSION = 2;
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/;
+const REPOSITORY_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
+const COMMIT_PATTERN = /^[a-f0-9]{40}$/i;
 const ICON_PATTERN = /\.(svg|png|webp)$/i;
 const MAX_FILES = 100;
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 5 * 1024 * 1024;
+const MAX_ARCHIVE_BYTES = 32 * 1024 * 1024;
+const MAX_EXTRACTED_BYTES = 32 * 1024 * 1024;
 
 function assertSafePath(value, label) {
   if (
@@ -23,6 +29,169 @@ function assertSafePath(value, label) {
   ) {
     throw new Error(`${label} must be a safe relative path.`);
   }
+}
+
+function validatePointer(value, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be a JSON object.`);
+  const repository = typeof value.repository === "string" ? value.repository.trim() : "";
+  if (
+    !REPOSITORY_PATTERN.test(repository) ||
+    repository.split("/").some((part) => part === "." || part === "..")
+  ) {
+    throw new Error(`${label} repository must be a GitHub "owner/repo" name.`);
+  }
+  const ref = typeof value.ref === "string" ? value.ref.trim() : "";
+  if (!COMMIT_PATTERN.test(ref)) throw new Error(`${label} ref must be a full 40-character commit SHA.`);
+  if (value.path !== undefined) assertSafePath(value.path, `${label} path`);
+  return {
+    repository,
+    ref: ref.toLowerCase(),
+    ...(value.path === undefined ? {} : { path: value.path }),
+  };
+}
+
+export function githubArchiveUrl(pointer) {
+  const [owner, repo] = pointer.repository.split("/");
+  return `https://codeload.github.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/tar.gz/${encodeURIComponent(pointer.ref)}`;
+}
+
+async function defaultFetchArchive(url, maxBytes = MAX_ARCHIVE_BYTES) {
+  const response = await fetch(url, { redirect: "follow" });
+  if (!response.ok) throw new Error(`Could not download archive ${url} (status ${response.status}).`);
+  const contentLength = Number(response.headers.get("content-length"));
+  if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+    throw new Error(`Archive exceeds the ${Math.floor(maxBytes / (1024 * 1024))} MB download limit.`);
+  }
+  if (!response.body) {
+    const buffer = new Uint8Array(await response.arrayBuffer());
+    if (buffer.byteLength > maxBytes) {
+      throw new Error(`Archive exceeds the ${Math.floor(maxBytes / (1024 * 1024))} MB download limit.`);
+    }
+    return buffer;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw new Error(`Archive exceeds the ${Math.floor(maxBytes / (1024 * 1024))} MB download limit.`);
+    }
+    chunks.push(value);
+  }
+  const buffer = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    buffer.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return buffer;
+}
+
+function readTarString(buffer, start, length) {
+  let end = start;
+  const limit = start + length;
+  while (end < limit && buffer[end] !== 0) end += 1;
+  return buffer.toString("utf8", start, end);
+}
+
+function readNullTerminated(buffer) {
+  let end = 0;
+  while (end < buffer.length && buffer[end] !== 0) end += 1;
+  return buffer.toString("utf8", 0, end);
+}
+
+function parsePaxPath(buffer, label) {
+  let offset = 0;
+  let result;
+  while (offset < buffer.length) {
+    const space = buffer.indexOf(0x20, offset);
+    if (space < 0) throw new Error(`${label} archive has an invalid PAX header.`);
+    const length = Number.parseInt(buffer.toString("ascii", offset, space), 10);
+    if (!Number.isInteger(length) || length <= 0 || offset + length > buffer.length) {
+      throw new Error(`${label} archive has an invalid PAX header.`);
+    }
+    const record = buffer.toString("utf8", space + 1, offset + length - 1);
+    const equals = record.indexOf("=");
+    if (equals > 0 && record.slice(0, equals) === "path") result = record.slice(equals + 1);
+    offset += length;
+  }
+  return result;
+}
+
+function extractArchiveFiles(archive, pointer, label) {
+  let tar;
+  try {
+    tar = gunzipSync(archive, { maxOutputLength: MAX_EXTRACTED_BYTES });
+  } catch {
+    throw new Error(`${label} archive is not a valid gzip file or exceeds the extraction limit.`);
+  }
+  const selected = new Map();
+  let offset = 0;
+  let rootDirectory;
+  let nextPath;
+  while (offset + 512 <= tar.length) {
+    let allZero = true;
+    for (let index = offset; index < offset + 512; index += 1) {
+      if (tar[index] !== 0) {
+        allZero = false;
+        break;
+      }
+    }
+    if (allZero) break;
+    const name = readTarString(tar, offset, 100);
+    const prefix = readTarString(tar, offset + 345, 155);
+    const fullName = nextPath ?? (prefix ? `${prefix}/${name}` : name);
+    nextPath = undefined;
+    const sizeText = readTarString(tar, offset + 124, 12).trim();
+    if (!/^[0-7]*$/.test(sizeText)) throw new Error(`${label} archive has an invalid entry size.`);
+    const size = sizeText ? Number.parseInt(sizeText, 8) : 0;
+    const type = String.fromCharCode(tar[offset + 156]);
+    const dataStart = offset + 512;
+    const dataEnd = dataStart + size;
+    if (!Number.isSafeInteger(size) || dataEnd > tar.length) {
+      throw new Error(`${label} archive entry is truncated.`);
+    }
+    const entryBytes = tar.subarray(dataStart, dataEnd);
+    offset = dataStart + Math.ceil(size / 512) * 512;
+    if (type === "g") continue;
+    if (type === "x") {
+      nextPath = parsePaxPath(entryBytes, label) ?? nextPath;
+      continue;
+    }
+    if (type === "L") {
+      nextPath = readNullTerminated(entryBytes);
+      continue;
+    }
+    if (type === "1" || type === "2") {
+      throw new Error(`${label} archive contains a link, which is not allowed.`);
+    }
+    if (type !== "0" && type !== "\0" && type !== "5") {
+      throw new Error(`${label} archive contains an unsupported entry type.`);
+    }
+    const isDirectory = type === "5";
+    const cleanName = isDirectory && fullName.endsWith("/") ? fullName.slice(0, -1) : fullName;
+    if (!cleanName) continue;
+    assertSafePath(cleanName, `${label} archive entry`);
+    const segments = cleanName.split("/");
+    if (rootDirectory === undefined) rootDirectory = segments[0];
+    else if (segments[0] !== rootDirectory) {
+      throw new Error(`${label} archive must have a single top-level directory.`);
+    }
+    if (isDirectory) continue;
+    const targetPrefix = pointer.path ? `${rootDirectory}/${pointer.path}/` : `${rootDirectory}/`;
+    if (!cleanName.startsWith(targetPrefix)) continue;
+    const relative = cleanName.slice(targetPrefix.length);
+    if (relative.split("/").some((part) => part.startsWith(".") || part === "README.md")) continue;
+    if (selected.has(relative)) throw new Error(`${label} archive contains duplicate path "${relative}".`);
+    if (entryBytes.length > MAX_FILE_BYTES) throw new Error(`${label}/${relative} exceeds the 2 MB file limit.`);
+    selected.set(relative, Buffer.from(entryBytes));
+  }
+  if (rootDirectory === undefined) throw new Error(`${label} archive is empty.`);
+  return selected;
 }
 
 function validateManifest(value, label) {
@@ -109,20 +278,14 @@ function validateTheme(value, label) {
   };
 }
 
-async function collectFiles(folder, label, required, icon) {
-  const listed = await listFiles(folder);
-  const files = [];
-  let total = 0;
-  for (const file of listed) {
-    assertSafePath(file.relative, `${label}/${file.relative}`);
-    const info = await stat(file.full);
-    if (info.size > MAX_FILE_BYTES) throw new Error(`${label}/${file.relative} exceeds the 2 MB file limit.`);
-    const bytes = await readFile(file.full);
-    total += bytes.length;
-    files.push({ path: file.relative, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
-  }
+function finalizeFiles(files, label, required, icon) {
   files.sort((a, b) => a.path.localeCompare(b.path));
   if (files.length > MAX_FILES) throw new Error(`${label} exceeds the ${MAX_FILES} file limit.`);
+  let total = 0;
+  for (const file of files) {
+    if (file.size > MAX_FILE_BYTES) throw new Error(`${label}/${file.path} exceeds the 2 MB file limit.`);
+    total += file.size;
+  }
   if (total > MAX_TOTAL_BYTES) throw new Error(`${label} exceeds the 5 MB size limit.`);
   const paths = new Set(files.map((file) => file.path));
   for (const name of required) {
@@ -130,6 +293,27 @@ async function collectFiles(folder, label, required, icon) {
   }
   if (icon !== undefined && !paths.has(icon)) throw new Error(`${label} icon is not listed in the files.`);
   return files;
+}
+
+async function collectFiles(folder, label, required, icon) {
+  const listed = await listFiles(folder);
+  const files = [];
+  for (const file of listed) {
+    assertSafePath(file.relative, `${label}/${file.relative}`);
+    const info = await stat(file.full);
+    if (info.size > MAX_FILE_BYTES) throw new Error(`${label}/${file.relative} exceeds the 2 MB file limit.`);
+    const bytes = await readFile(file.full);
+    files.push({ path: file.relative, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+  }
+  return finalizeFiles(files, label, required, icon);
+}
+
+function collectArchiveFiles(selected, label, required, icon) {
+  const files = [];
+  for (const [relative, bytes] of selected) {
+    files.push({ path: relative, size: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") });
+  }
+  return finalizeFiles(files, label, required, icon);
 }
 
 async function buildThemeEntry(themesDirectory, directoryName) {
@@ -145,7 +329,7 @@ async function buildThemeEntry(themesDirectory, directoryName) {
     version: theme.version,
     description: theme.description,
     ...(theme.author === undefined ? {} : { author: theme.author }),
-    path: `themes/${theme.id}`,
+    source: { kind: "marketplace", path: `themes/${theme.id}` },
     files,
     ...(theme.tags === undefined ? {} : { tags: theme.tags }),
   };
@@ -169,15 +353,7 @@ async function listFiles(directory, prefix = "") {
   return files;
 }
 
-async function buildEntry(pluginsDirectory, directoryName) {
-  const folder = path.join(pluginsDirectory, directoryName);
-  const manifestPath = path.join(folder, "plugin.json");
-  const label = `plugins/${directoryName}`;
-  const manifest = validateManifest(JSON.parse(await readFile(manifestPath, "utf8")), `${label}/plugin.json`);
-  if (manifest.id !== directoryName) throw new Error(`${label} folder name must match plugin ID "${manifest.id}".`);
-
-  const files = await collectFiles(folder, label, ["plugin.json", "main.js"], manifest.icon);
-
+function pluginEntryFromManifest(manifest, files, source, repository) {
   return {
     id: manifest.id,
     type: "plugin",
@@ -185,14 +361,71 @@ async function buildEntry(pluginsDirectory, directoryName) {
     version: manifest.version,
     description: manifest.description,
     ...(manifest.author === undefined ? {} : { author: manifest.author }),
-    ...(manifest.repository === undefined ? {} : { repository: manifest.repository }),
-    path: `plugins/${manifest.id}`,
+    ...(repository === undefined ? {} : { repository }),
+    source,
     files,
     ...(manifest.tags === undefined ? {} : { tags: manifest.tags }),
     ...(manifest.icon === undefined ? {} : { icon: manifest.icon }),
     ...(manifest.iconGlyph === undefined ? {} : { iconGlyph: manifest.iconGlyph }),
     ...(manifest.iconColor === undefined ? {} : { iconColor: manifest.iconColor }),
   };
+}
+
+async function buildExternalEntry(pointer, directoryName, label, fetchArchive) {
+  const url = githubArchiveUrl(pointer);
+  const fetched = await fetchArchive(url, { maxBytes: MAX_ARCHIVE_BYTES });
+  const archive = fetched instanceof Uint8Array
+    ? fetched
+    : fetched instanceof ArrayBuffer
+      ? new Uint8Array(fetched)
+      : null;
+  if (!archive) throw new Error(`${label} archive fetcher must return bytes.`);
+  if (archive.byteLength > MAX_ARCHIVE_BYTES) {
+    throw new Error(`${label} archive exceeds the ${Math.floor(MAX_ARCHIVE_BYTES / (1024 * 1024))} MB download limit.`);
+  }
+  const selected = extractArchiveFiles(archive, pointer, label);
+  const manifestBytes = selected.get("plugin.json");
+  if (!manifestBytes) throw new Error(`${label} is missing plugin.json.`);
+  const manifest = validateManifest(JSON.parse(manifestBytes.toString("utf8")), `${label}/plugin.json`);
+  if (manifest.id !== directoryName) throw new Error(`${label} folder name must match plugin ID "${manifest.id}".`);
+  const files = collectArchiveFiles(selected, label, ["plugin.json", "main.js"], manifest.icon);
+  const source = {
+    kind: "github",
+    repository: pointer.repository,
+    ref: pointer.ref,
+    ...(pointer.path === undefined ? {} : { path: pointer.path }),
+  };
+  return pluginEntryFromManifest(manifest, files, source, `https://github.com/${pointer.repository}`);
+}
+
+async function buildEntry(pluginsDirectory, directoryName, fetchArchive) {
+  const folder = path.join(pluginsDirectory, directoryName);
+  const label = `plugins/${directoryName}`;
+  const entries = await readdir(folder, { withFileTypes: true });
+  const names = entries.map((entry) => entry.name);
+  if (names.includes("source.json")) {
+    const extras = names.filter((name) => name !== "source.json");
+    if (extras.length > 0) {
+      throw new Error(`${label} must contain only source.json when using an external plugin.`);
+    }
+    const pointerEntry = entries.find((entry) => entry.name === "source.json");
+    if (!pointerEntry?.isFile()) throw new Error(`${label}/source.json must be a regular file.`);
+    const pointer = validatePointer(
+      JSON.parse(await readFile(path.join(folder, "source.json"), "utf8")),
+      `${label}/source.json`,
+    );
+    return buildExternalEntry(pointer, directoryName, label, fetchArchive);
+  }
+  if (!names.includes("plugin.json")) throw new Error(`${label} is missing plugin.json or source.json.`);
+  const manifest = validateManifest(JSON.parse(await readFile(path.join(folder, "plugin.json"), "utf8")), `${label}/plugin.json`);
+  if (manifest.id !== directoryName) throw new Error(`${label} folder name must match plugin ID "${manifest.id}".`);
+  const files = await collectFiles(folder, label, ["plugin.json", "main.js"], manifest.icon);
+  return pluginEntryFromManifest(
+    manifest,
+    files,
+    { kind: "marketplace", path: `plugins/${manifest.id}` },
+    manifest.repository,
+  );
 }
 
 async function readExistingRegistry(registryPath) {
@@ -203,7 +436,8 @@ async function readExistingRegistry(registryPath) {
   }
 }
 
-export async function buildRegistry(root = ROOT) {
+export async function buildRegistry(root = ROOT, options = {}) {
+  const fetchArchive = options.fetchArchive ?? defaultFetchArchive;
   const listDirectories = async (parent) => {
     try {
       return (await readdir(parent, { withFileTypes: true }))
@@ -220,7 +454,7 @@ export async function buildRegistry(root = ROOT) {
   const plugins = [];
   const ids = new Set();
   for (const directoryName of await listDirectories(pluginsDirectory)) {
-    const entry = await buildEntry(pluginsDirectory, directoryName);
+    const entry = await buildEntry(pluginsDirectory, directoryName, fetchArchive);
     if (ids.has(entry.id)) throw new Error(`Duplicate entry ID "${entry.id}".`);
     ids.add(entry.id);
     plugins.push(entry);
@@ -239,7 +473,7 @@ export async function buildRegistry(root = ROOT) {
   const generatedAt = unchanged && typeof existing.generatedAt === "string"
     ? existing.generatedAt
     : new Date().toISOString();
-  return { schemaVersion: 1, generatedAt, plugins };
+  return { schemaVersion: SCHEMA_VERSION, generatedAt, plugins };
 }
 
 export function renderRegistry(registry) {
