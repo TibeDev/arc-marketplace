@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T20:55:57.060Z",
+  "generatedAt": "2026-12-21T23:05:40.079Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -120,7 +120,7 @@
       "id": "arc-nife",
       "type": "plugin",
       "name": "Nife",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "description": "Write, compile, run, and debug Nife programs in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, and watches.",
       "author": "DauphinDM",
       "repository": "https://github.com/DauphinDM/arc-nife",
@@ -133,13 +133,13 @@
         },
         {
           "path": "main.js",
-          "size": 431161,
-          "sha256": "07a0429e729922a78c28daa03aa9969bcd94d0456542a1fe34b9471b9e0dfe97"
+          "size": 431822,
+          "sha256": "ac8c6cd72e1e4cf225e977e063bc02256db202f9109895f6013c9f658c710fec"
         },
         {
           "path": "plugin.json",
           "size": 433,
-          "sha256": "a3a3ae9c32d66471f05123eadaa9dcfcf4e8a3c215ab5b498a12e64fcf3b90b1"
+          "sha256": "1551b3601648ed8e2bc2f7db93e1ff1dbdf64865774c53dd0a889b62ede11a0d"
         }
       ],
       "tags": [
