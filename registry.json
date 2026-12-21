@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T20:40:52.785Z",
+  "generatedAt": "2026-12-21T20:55:57.060Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -151,6 +151,48 @@
       "icon": "icon.png"
     },
     {
+      "id": "atom-material",
+      "type": "theme",
+      "name": "Atom Material",
+      "version": "1.0.0",
+      "description": "Material Design dark palette in cool blue-greys.",
+      "author": "Arc",
+      "path": "themes/atom-material",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 1173,
+          "sha256": "de862a542da321a48333021b8033d5dfa89636fb658f799ed3ae26cf64acec6a"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "material"
+      ]
+    },
+    {
+      "id": "catppuccin-mocha",
+      "type": "theme",
+      "name": "Catppuccin Mocha",
+      "version": "1.0.0",
+      "description": "Soothing pastel palette on a deep aubergine dark background.",
+      "author": "Arc",
+      "path": "themes/catppuccin-mocha",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 1193,
+          "sha256": "06503b82304439998bdb149ac272996488fbad075213ccb3050e7a5c3d038078"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "pastel"
+      ]
+    },
+    {
       "id": "coffee",
       "type": "theme",
       "name": "Coffee",
@@ -251,6 +293,48 @@
       "icon": "icon.svg"
     },
     {
+      "id": "dracula",
+      "type": "theme",
+      "name": "Dracula",
+      "version": "1.0.0",
+      "description": "Classic Dracula palette with vivid purple, pink, and cyan on charcoal.",
+      "author": "Arc",
+      "path": "themes/dracula",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 1186,
+          "sha256": "233d00968b00f4a66f38cd0b1923c9ab2d24280f07f43e72970764436a33ea91"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "dracula"
+      ]
+    },
+    {
+      "id": "everforest-dark-hard",
+      "type": "theme",
+      "name": "Everforest Dark Hard",
+      "version": "1.0.0",
+      "description": "Forest-inspired green and warm beige on a hard dark background.",
+      "author": "Arc",
+      "path": "themes/everforest-dark-hard",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 1204,
+          "sha256": "c905d4cf45bef990987fb6af8898a544e7e77d0f63290f71a0512cc40986b481"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "dark",
+        "forest"
+      ]
+    },
+    {
       "id": "live-server",
       "type": "plugin",
       "name": "Live Server",
@@ -280,6 +364,27 @@
         "preview"
       ],
       "icon": "icon.svg"
+    },
+    {
+      "id": "marble",
+      "type": "theme",
+      "name": "Marble",
+      "version": "1.0.0",
+      "description": "Clean, high-contrast light theme with a crisp marble-white editor.",
+      "author": "Arc",
+      "path": "themes/marble",
+      "files": [
+        {
+          "path": "theme.json",
+          "size": 1179,
+          "sha256": "a8411ebb23718fc52cd634e22d1ccce4b21bf9d180eb03478198eccb90355a2d"
+        }
+      ],
+      "tags": [
+        "color-theme",
+        "light",
+        "minimal"
+      ]
     },
     {
       "id": "media-controls",
