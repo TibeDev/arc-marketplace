@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T07:44:42.173Z",
+  "generatedAt": "2026-12-22T07:51:40.228Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -141,17 +141,22 @@
       "id": "arc-nife",
       "type": "plugin",
       "name": "Nife",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "description": "Write, compile, run, and debug Nife programs in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, and watches.",
       "author": "DauphinDM",
       "repository": "https://github.com/DauphinDM/arc-nife",
       "source": {
         "kind": "github",
         "repository": "DauphinDM/arc-nife",
-        "ref": "dacbead12a9dbf0e078ac51137d44543a108b6aa",
+        "ref": "9ceaf801688804ee6ddac069927ffa7fac0c7f9d",
         "path": "plugin"
       },
       "files": [
+        {
+          "path": "debugger.css",
+          "size": 11549,
+          "sha256": "f46c175ead349eec4ffb2b41f595c0133ca004b4bb03541d80a0dd04399886a3"
+        },
         {
           "path": "icon.png",
           "size": 36175,
@@ -159,13 +164,58 @@
         },
         {
           "path": "main.js",
-          "size": 431822,
-          "sha256": "ac8c6cd72e1e4cf225e977e063bc02256db202f9109895f6013c9f658c710fec"
+          "size": 694,
+          "sha256": "0d2659639d922c8ee69b64c801407d8eac95aff7c9df49906fd6401baf010358"
+        },
+        {
+          "path": "nife-activate.js",
+          "size": 33009,
+          "sha256": "880731516ea5e165da06c5360aab95d765a0dcaad8f9ed8bc994f27423272e8b"
+        },
+        {
+          "path": "nife-core.js",
+          "size": 43351,
+          "sha256": "0556517cd8a7af82d8886429b70168d6af9ea8b3534f61844dc056e3f73c75e8"
+        },
+        {
+          "path": "nife-debugger.js",
+          "size": 81760,
+          "sha256": "2bc22171dbdff84ff4d6cad9c4e2f25c2c6ba1a9be746eb861d79464663c9593"
+        },
+        {
+          "path": "nife-docs.js",
+          "size": 17192,
+          "sha256": "2b014362f59cccc1273228bae52b25b042d5d28e42f7a6aecb5a45bbc956ea7b"
+        },
+        {
+          "path": "nife-interpreter.js",
+          "size": 86126,
+          "sha256": "7b34e1e39cb2872e783384f8d3e418d3b890acb661e23aea328c1250b654def3"
+        },
+        {
+          "path": "nife-language.js",
+          "size": 61125,
+          "sha256": "eb3c9232888f04ffe25e8d7c794618660d7a652a7ac55c6537406a107a3d2b7c"
+        },
+        {
+          "path": "nife-templates.js",
+          "size": 59154,
+          "sha256": "837b15bb4ffc49aeeab84be74db71f902972991862ff2303352e5c9954509f18"
+        },
+        {
+          "path": "nife-workspace.js",
+          "size": 29892,
+          "sha256": "5051159a60f62458e3203552eeffe2117e738d001ef01d4690645cef4fb8db10"
         },
         {
           "path": "plugin.json",
           "size": 433,
-          "sha256": "1551b3601648ed8e2bc2f7db93e1ff1dbdf64865774c53dd0a889b62ede11a0d"
+          "sha256": "e646dca348dd1b21987fff4035ab6ecd98580932893aea3260b5621e774f7b7a"
+        },
+        {
+          "path": "templates.css",
+          "size": 8896,
+          "sha256": "8b522195088bf66b8292fed5cddc23e5f3c5397c985cd620636388b16332096c"
         }
       ],
       "tags": [
