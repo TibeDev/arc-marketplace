@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T23:24:48.032Z",
+  "generatedAt": "2026-12-22T07:34:50.525Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -285,7 +285,7 @@
       "id": "discord",
       "type": "plugin",
       "name": "Discord Agents",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Turn Discord server channels into Arc Agents chats with two-way sync between Discord and the desktop.",
       "source": {
         "kind": "marketplace",
@@ -299,13 +299,13 @@
         },
         {
           "path": "main.js",
-          "size": 95873,
-          "sha256": "c54d389e453f4048c116aaa48aa016b298c9da357f21962e355db0d3db3752f1"
+          "size": 94649,
+          "sha256": "16123009cbb96ea878c73586cb7330350835e8310d9a86c09256011a72dc333e"
         },
         {
           "path": "plugin.json",
           "size": 306,
-          "sha256": "b0e1da89362f0d937fcb49bb45a0a373b144078c1ae6bfe8dd33a3022c2f1df0"
+          "sha256": "bb232613872b0cd3ff337271b16b3fceab078658902388af1823418d4f270ae8"
         },
         {
           "path": "relay.mjs",

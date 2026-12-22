@@ -1,7 +1,7 @@
 {
   "id": "discord",
   "name": "Discord Agents",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Turn Discord server channels into Arc Agents chats with two-way sync between Discord and the desktop.",
   "main": "main.js",
   "icon": "icon.svg",
