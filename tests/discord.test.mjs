@@ -7,7 +7,7 @@ import {
   deriveChatTitle,
   localRelayConfig,
   rememberMessageLink,
-} from "../plugins/discord/main.js";
+} from "../plugins/discord/helpers.js";
 
 describe("Discord plugin helpers", () => {
   it("splits long text into Discord-sized chunks", () => {

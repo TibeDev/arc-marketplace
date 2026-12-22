@@ -1,349 +1,65 @@
-// Arc Assistant: a floating robot with its own chats. It thinks through the
-// user's Agents provider in hidden, unsaved provider chats and acts on Arc
-// through permissioned MCP tools.
-
-const SERVER_NAME = "arc";
-const SELF_ID = "arc-assistant";
-const VIEW_NAMES = ["explorer", "search", "settings", "themeMaker", "preview", "agents", "github", "issues", "plugins", "builder", "remote", "terminal", "assistant"];
-const OPEN_ONLY_VIEWS = new Set(["terminal", "assistant"]);
-const WINDOW_ACTIONS = ["minimize", "maximize", "fullscreen", "exit_fullscreen", "center"];
-const ROBOT_SIZE = { width: 52, height: 52 };
-const ROBOT_SCALE = { min: 0.6, max: 2, step: 0.1 };
-const CHAT_SIZE = { width: 360, height: 420 };
-const BUBBLE_WIDTH = 340;
-const BUBBLE_MIN_MS = 6_000;
-const BUBBLE_MAX_MS = 25_000;
-const DEFAULT_SHORTCUTS = { ask: "ctrl+alt+a", talk: "ctrl+alt+s" };
-const DEFAULT_ROBOT_COLOR = "#7c9cff";
-const ROBOT_SHAPES = [
-  { value: "pebble", label: "Pebble" },
-  { value: "square", label: "Rounded square" },
-  { value: "round", label: "Round" },
-  { value: "blob", label: "Blob" },
-  { value: "capsule", label: "Capsule" },
-];
-const ROBOT_SKINS = [
-  { value: "robot", label: "Robot" },
-  { value: "capri", label: "Capri" },
-];
-export const CAPRI_CLIPS = {
-  idle: { file: "capri/perch.png", frames: 60, fps: 30, width: 49, height: 96 },
-  listen: { file: "capri/perch_music.png", frames: 60, fps: 30, width: 49, height: 96 },
-  think: { file: "capri/idle.png", frames: 60, fps: 24, width: 29, height: 96 },
-  speak: { file: "capri/perch_talk.png", frames: 60, fps: 30, width: 49, height: 96 },
-  happy: { file: "capri/dance.png", frames: 16, fps: 16, width: 60, height: 96 },
-  error: { file: "capri/perch_glitch.png", frames: 10, fps: 15, width: 72, height: 96 },
-  sleep: { file: "capri/laydown_sleep.png", frames: 60, fps: 30, width: 98, height: 66 },
-  follow: { file: "capri/walk.png", frames: 12, fps: 12, width: 60, height: 96 },
-};
-const EDGE_SNAP = 24;
-const RELEASE_GRACE_MS = 220;
-const BLUR_GRACE_MS = 400;
-const SLEEP_AFTER_MS = 120_000;
-const MAX_CHATS = 40;
-const MAX_MESSAGES = 200;
-const MAX_MESSAGE_CHARS = 20_000;
-const RECAP_CHARS = 8_000;
-const CAPABILITIES = ["edit", "terminal", "arc", "agents"];
-const CAPABILITY_LABELS = {
-  read: "Read files and move around Arc",
-  edit: "Change files",
-  terminal: "Run terminal commands",
-  arc: "Change Arc",
-  agents: "Start and message Agents chats",
-  speech: "Use the microphone",
-};
-const CAPABILITY_HINTS = {
-  edit: "Create, rename, and delete files. Code edits always show a diff first.",
-  terminal: "Open a terminal and run a command.",
-  arc: "Themes, settings, panels, previews, and notifications.",
-  agents: "Start chats in the Agents tab or send them messages.",
-};
-const BLOCKED_SETTING_KEYS = /remote|push|agent|token|secret|password|plugin|update|trust|speech/i;
-
-export const INSTRUCTIONS = [
-  "You are Arc Assistant, a small robot that lives inside the Arc code editor.",
-  `Arc actions are MCP tools from the "${SERVER_NAME}" server (names start with arc_). Use them for anything in Arc instead of guessing at UI state.`,
-  "Pick the most direct tool. arc_app_state shows open files, views, terminals, and themes in one call. arc_panel opens, closes, or toggles views. arc_list_commands and arc_run_command reach every command palette action. arc_get_settings lists settings with labels and current values before arc_update_settings changes them.",
-  "Other tool families: files and tabs (arc_open_file, arc_close_file, arc_save_file, arc_format_file, arc_split_editor), plugins (arc_list_plugins, arc_set_plugin_enabled), Agents (arc_agents_new_chat, arc_agents_add_project, arc_agents_open_project, arc_list_agent_projects), terminals (arc_run_terminal, arc_list_terminals, arc_terminal_send, arc_terminal_close), workspaces (arc_open_workspace), and the window (arc_window).",
-  "To create a color theme, app theme, or plugin: call arc_creation_guide for the format, then arc_create_theme, arc_create_app_theme, or arc_create_plugin. These validate, install, and (for themes) apply the result in one step. Never write theme or plugin files yourself. If a create tool returns an error, fix the item and call it again.",
-  "Before creating, ask at most two short questions with arc_ask_user, and only when the result depends on a preference the user did not give (for example dark or light, or what a plugin should show). A well-known palette such as Dracula, Nord, or Solarized needs no questions.",
-  "Messages may end with an [Editor context] block that names the active file, cursor, and selection. Call arc_context when you need more.",
-  "Read before you write. Propose code changes with arc_apply_edit so the user sees a diff and can apply or cancel it.",
-  "When the target file, selection, or intent is ambiguous, ask one short question (arc_ask_user, or a plain reply) instead of guessing.",
-  "Never claim an action succeeded unless the tool result says it did. A denied tool means the user said no: do not retry it.",
-  "When you finish a task, reply with one short, friendly sentence of at most eight words that says what you did, and vary the wording. Add more only when something needs the user's attention.",
-  "When the user asks a question, answer it as fully as it needs, but stay concise. Use fenced code blocks for code.",
-].join("\n");
-
-// ---------- Pure helpers (exported for tests) ----------
-
-/** Normalizes a workspace-relative path and rejects absolute paths and traversal. */
-export function resolveWorkspacePath(input) {
-  if (typeof input !== "string") throw new Error("A workspace-relative path is required.");
-  const raw = input.trim().replaceAll("\\", "/");
-  if (!raw || raw === ".") return "";
-  if (raw.startsWith("/") || /^[a-z]:/i.test(raw) || raw.startsWith("~") || /^[a-z][a-z0-9+.-]*:\/\//i.test(raw)) {
-    throw new Error("Use a path relative to the workspace.");
-  }
-  const parts = [];
-  for (const part of raw.split("/")) {
-    if (!part || part === ".") continue;
-    if (part === "..") throw new Error("Paths may not leave the workspace.");
-    parts.push(part);
-  }
-  return parts.join("/");
-}
-
-/** Turns an editor path into a workspace-relative path, or null when outside the workspace. */
-export function toWorkspaceRelative(path, workspace) {
-  if (!path) return null;
-  const normalized = path.replaceAll("\\", "/");
-  const root = (workspace || "").replaceAll("\\", "/").replace(/\/$/, "");
-  if (root && (normalized === root || normalized.startsWith(`${root}/`))) return normalized.slice(root.length + 1);
-  if (normalized.startsWith("/") || /^[a-z]:/i.test(normalized)) return null;
-  return normalized;
-}
-
-/** allow, ask, or deny for one capability given the plugin configuration. */
-export function permissionDecision(capability, config) {
-  if (capability === "read") return "allow";
-  if (capability === "speech") return config.allowSpeech ? "allow" : "deny";
-  if (config.autoMode) return "allow";
-  const value = config[`permission.${capability}`];
-  return value === "always" ? "allow" : "ask";
-}
-
-export function clampPosition(position, viewport, size = ROBOT_SIZE) {
-  const maxX = Math.max(0, viewport.width - size.width);
-  const maxY = Math.max(0, viewport.height - size.height);
-  let x = Math.min(Math.max(0, position.x), maxX);
-  let y = Math.min(Math.max(0, position.y), maxY);
-  if (x < EDGE_SNAP) x = 0;
-  else if (maxX - x < EDGE_SNAP) x = maxX;
-  if (y < EDGE_SNAP) y = 0;
-  else if (maxY - y < EDGE_SNAP) y = maxY;
-  return { x, y };
-}
-
-export function defaultPosition(viewport, size = ROBOT_SIZE) {
-  return clampPosition({ x: viewport.width - size.width - 32, y: viewport.height - size.height - 56 }, viewport, size);
-}
-
-/** Places a box with its top-left near `point`, kept inside the window with a margin. */
-export function placeBox(point, size, viewport, margin = 12) {
-  const x = Math.min(Math.max(margin, point.x), Math.max(margin, viewport.width - size.width - margin));
-  const y = Math.min(Math.max(margin, point.y), Math.max(margin, viewport.height - size.height - margin));
-  return { x, y };
-}
-
-/** Places a box beside the robot: above it when there is room, otherwise below, right-aligned to it. */
-export function placeBesideRobot(robot, size, viewport, gap = 10, robotSize = ROBOT_SIZE) {
-  const above = robot.y - size.height - gap;
-  const y = above >= 12 ? above : robot.y + robotSize.height + gap;
-  return placeBox({ x: robot.x + robotSize.width - size.width, y }, size, viewport);
-}
-
-/** Tail position inside the bubble so it points at the robot's center, kept off the rounded corners. */
-export function bubbleTailX(robotCenter, bubbleWidth, inset = 24) {
-  return Math.min(Math.max(inset, robotCenter), Math.max(inset, bubbleWidth - inset));
-}
-
-/**
- * Whether a keyup really ends a held shortcut. A modifier keyup counts only when none of the
- * shortcut's modifiers are still down, because the editor can report a stray modifier keyup
- * (AltGr, key repeat) while the user still holds the keys. The main key ends it directly.
- */
-export function endsHeldShortcut(event, shortcut) {
-  const parts = String(shortcut).toLowerCase().split("+").map((part) => part.trim());
-  const key = parts.find((part) => !["ctrl", "cmd", "meta", "alt", "option", "shift"].includes(part));
-  const pressed = event.key === " " ? "space" : String(event.key).toLowerCase();
-  if (key && pressed === key) return true;
-  if (!["control", "alt", "altgraph", "shift", "meta"].includes(pressed)) return false;
-  const stillDown = (parts.some((part) => ["ctrl", "cmd", "meta"].includes(part)) && (event.ctrlKey || event.metaKey))
-    || (parts.some((part) => ["alt", "option"].includes(part)) && event.altKey)
-    || (parts.includes("shift") && event.shiftKey);
-  return !stillDown;
-}
-
-/** Robot box size for a scale factor from the size slider. */
-export function robotBoxSize(scale) {
-  const factor = Math.min(ROBOT_SCALE.max, Math.max(ROBOT_SCALE.min, Number(scale) || 1));
-  return { width: Math.round(ROBOT_SIZE.width * factor), height: Math.round(ROBOT_SIZE.height * factor) };
-}
-
-export function skinFor(value) {
-  return value === "capri" ? "capri" : "robot";
-}
-
-export function capriClipForMood(mood) {
-  return CAPRI_CLIPS[mood] ?? CAPRI_CLIPS.idle;
-}
-
-/** Sprite rect on screen: sprite sits at the button bottom, centered, overflowing above the button. Bubble and box anchor here in Capri skin so they clear the head. */
-export function capriAnchorRect(drawn, robotSize, clip, scale) {
-  const width = clip.width * scale;
-  const height = clip.height * scale;
-  return { x: drawn.x + (robotSize.width - width) / 2, y: drawn.y + robotSize.height - height, width, height };
-}
-
-export function capriPalette() {
-  return { body: "#ff2e88", eye: "#1d1024" };
-}
-
-/** Robot body and eye colors from the selected editor color theme, or a custom color with contrasting eyes. */
-export function robotPalette(mode, color, theme = {}) {
-  if (mode === "accent" && theme.accent) return { body: theme.accent, eye: theme.accentText || contrastInk(theme.accent) };
-  if (mode === "custom" && /^#[0-9a-f]{6}/i.test(color || "")) return { body: color.slice(0, 7), eye: contrastInk(color) };
-  if (theme.text) return { body: theme.text, eye: theme.editor || theme.background || contrastInk(theme.text) };
-  return { body: "var(--app-text)", eye: "var(--app-canvas)" };
-}
-
-export function contrastInk(color) {
-  if (!/^#[0-9a-f]{6}/i.test(color || "")) return "var(--app-canvas)";
-  const [r, g, b] = [1, 3, 5].map((index) => Number.parseInt(color.slice(index, index + 2), 16) / 255)
-    .map((channel) => (channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#101114" : "#f6f7f9";
-}
-
-/** Where the robot sits while following the mouse: just below and right of the pointer. */
-export function followPoint(pointer) {
-  return { x: pointer.x + 22, y: pointer.y + 22 };
-}
-
-export function lineOfOffset(text, offset) {
-  let line = 1;
-  for (let index = 0; index < offset && index < text.length; index += 1) if (text[index] === "\n") line += 1;
-  return line;
-}
-
-/** Offsets of whole lines `startLine..endLine` (1-based, inclusive). */
-export function lineRange(text, startLine, endLine) {
-  const lines = text.split("\n");
-  const first = Math.max(1, Math.min(startLine, lines.length));
-  const last = Math.max(first, Math.min(endLine, lines.length));
-  let from = 0;
-  for (let index = 0; index < first - 1; index += 1) from += lines[index].length + 1;
-  let to = from;
-  for (let index = first - 1; index < last; index += 1) to += lines[index].length + (index < lines.length - 1 ? 1 : 0);
-  return { from, to: last < lines.length ? to - 1 : to };
-}
-
-/** The context block attached to a prompt: file, language, cursor, and selection. */
-export function buildContextBlock(context) {
-  if (!context) return "";
-  const lines = [`[Editor context] file: ${context.path} (${context.language || "plain text"}), cursor line ${context.cursorLine}`];
-  if (context.selectionText) {
-    lines.push(`Selected lines ${context.startLine}-${context.endLine}:`, "```" + (context.language || ""), context.selectionText, "```");
-  }
-  return lines.join("\n");
-}
-
-/** Short placeholder that tells the user what the assistant can already see. */
-export function contextPlaceholder(context) {
-  if (!context) return "Ask Arc Assistant…";
-  const name = context.path.split("/").pop();
-  if (context.selectionText) {
-    return context.startLine === context.endLine
-      ? `Ask about line ${context.startLine} of ${name}…`
-      : `Ask about lines ${context.startLine}–${context.endLine} of ${name}…`;
-  }
-  return `Ask about ${name}…`;
-}
-
-/** Earlier messages of a saved chat, for a provider chat that starts without them. */
-export function chatRecap(messages, limit = RECAP_CHARS) {
-  const lines = [];
-  let used = 0;
-  for (const message of [...messages].reverse()) {
-    if (message.role !== "user" && message.role !== "assistant") continue;
-    const line = `${message.role === "user" ? "User" : "Assistant"}: ${message.text}`;
-    if (used + line.length > limit) break;
-    lines.unshift(line);
-    used += line.length;
-  }
-  return lines.length ? `[Earlier in this conversation]\n${lines.join("\n\n")}\n[End of earlier messages]` : "";
-}
-
-const DONE_REPLIES = ["Done!", "All set.", "That's done.", "Finished."];
-
-/** What the speech bubble shows. After an action, a long reply shrinks to its first short sentence, or a short done line. */
-export function bubbleSummary(reply, acted, pick = 0) {
-  const text = String(reply ?? "").trim();
-  const done = DONE_REPLIES[Math.abs(pick) % DONE_REPLIES.length];
-  if (!text) return done;
-  if (!acted || text.length <= 80) return text;
-  const first = text.split(/\n/)[0].match(/^.+?[.!?](?=\s|$)/)?.[0] ?? text.split(/\n/)[0];
-  return first.length <= 80 && !first.includes("```") ? first : done;
-}
-
-export function chatTitle(text) {
-  const line = text.trim().split("\n")[0] ?? "";
-  return line.length > 60 ? `${line.slice(0, 57)}…` : line || "New chat";
-}
-
-/** Splits assistant text into prose and fenced code blocks. */
-export function parseMarkdownBlocks(text) {
-  const blocks = [];
-  const pattern = /```([\w+-]*)\n?([\s\S]*?)(```|$)/g;
-  let last = 0;
-  for (const match of text.matchAll(pattern)) {
-    if (match.index > last) blocks.push({ type: "text", text: text.slice(last, match.index) });
-    blocks.push({ type: "code", lang: match[1] || "", text: match[2].replace(/\n$/, "") });
-    last = match.index + match[0].length;
-  }
-  if (last < text.length) blocks.push({ type: "text", text: text.slice(last) });
-  return blocks.filter((block) => block.type === "code" || block.text.trim());
-}
-
-/** Line diff (LCS) as rows of { kind: "same" | "add" | "remove", text }. */
-export function diffLines(before, after) {
-  const a = before.split("\n");
-  const b = after.split("\n");
-  if (a.length * b.length > 250_000) {
-    return [...a.map((text) => ({ kind: "remove", text })), ...b.map((text) => ({ kind: "add", text }))];
-  }
-  const table = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
-  for (let i = a.length - 1; i >= 0; i -= 1) {
-    for (let j = b.length - 1; j >= 0; j -= 1) {
-      table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
-    }
-  }
-  const rows = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) { rows.push({ kind: "same", text: a[i] }); i += 1; j += 1; }
-    else if (table[i + 1][j] >= table[i][j + 1]) { rows.push({ kind: "remove", text: a[i] }); i += 1; }
-    else { rows.push({ kind: "add", text: b[j] }); j += 1; }
-  }
-  while (i < a.length) rows.push({ kind: "remove", text: a[i++] });
-  while (j < b.length) rows.push({ kind: "add", text: b[j++] });
-  return rows;
-}
-
-export function safeSettingsPatch(patch) {
-  if (!patch || typeof patch !== "object" || Array.isArray(patch)) throw new Error("Settings must be an object.");
-  const blocked = Object.keys(patch).filter((key) => BLOCKED_SETTING_KEYS.test(key));
-  if (blocked.length) throw new Error(`These settings cannot be changed by the assistant: ${blocked.join(", ")}.`);
-  return patch;
-}
-
-/** Validates an arc_panel request and returns the normalized action. */
-export function panelRequest(panel, action = "open") {
-  if (!VIEW_NAMES.includes(panel)) throw new Error(`Unknown panel: ${panel}. Use one of ${VIEW_NAMES.join(", ")}.`);
-  if (!["open", "close", "toggle"].includes(action)) throw new Error(`Unknown action: ${action}.`);
-  if (OPEN_ONLY_VIEWS.has(panel) && action !== "open") throw new Error(`${panel} can only be opened here.${panel === "terminal" ? " Use arc_terminal_close to close a terminal." : ""}`);
-  return { panel, action };
-}
-
-/** Settings the assistant may see: blocked keys are dropped and an optional query filters by id, label, or section. */
-export function visibleSettings(descriptions, query) {
-  const needle = typeof query === "string" ? query.trim().toLowerCase() : "";
-  return descriptions
-    .filter((entry) => !BLOCKED_SETTING_KEYS.test(entry.id))
-    .filter((entry) => !needle || `${entry.id} ${entry.label} ${entry.section} ${entry.description ?? ""}`.toLowerCase().includes(needle));
-}
+import "./styles.css";
+import { CAPRI_CLIPS, capriCss } from "./capri.js";
+import {
+  SERVER_NAME,
+  SELF_ID,
+  VIEW_NAMES,
+  OPEN_ONLY_VIEWS,
+  WINDOW_ACTIONS,
+  ROBOT_SIZE,
+  ROBOT_SCALE,
+  CHAT_SIZE,
+  BUBBLE_WIDTH,
+  BUBBLE_MIN_MS,
+  BUBBLE_MAX_MS,
+  DEFAULT_SHORTCUTS,
+  DEFAULT_ROBOT_COLOR,
+  ROBOT_SHAPES,
+  ROBOT_SKINS,
+  EDGE_SNAP,
+  RELEASE_GRACE_MS,
+  BLUR_GRACE_MS,
+  SLEEP_AFTER_MS,
+  MAX_CHATS,
+  MAX_MESSAGES,
+  MAX_MESSAGE_CHARS,
+  RECAP_CHARS,
+  CAPABILITIES,
+  CAPABILITY_LABELS,
+  CAPABILITY_HINTS,
+  BLOCKED_SETTING_KEYS,
+  INSTRUCTIONS,
+  resolveWorkspacePath,
+  toWorkspaceRelative,
+  permissionDecision,
+  clampPosition,
+  defaultPosition,
+  placeBox,
+  placeBesideRobot,
+  bubbleTailX,
+  endsHeldShortcut,
+  robotBoxSize,
+  skinFor,
+  capriClipForMood,
+  capriAnchorRect,
+  capriPalette,
+  robotPalette,
+  contrastInk,
+  followPoint,
+  lineOfOffset,
+  lineRange,
+  buildContextBlock,
+  contextPlaceholder,
+  chatRecap,
+  DONE_REPLIES,
+  bubbleSummary,
+  chatTitle,
+  parseMarkdownBlocks,
+  diffLines,
+  safeSettingsPatch,
+  panelRequest,
+  visibleSettings,
+} from "./helpers.js";
 
 function toolError(text) {
   return { content: [{ type: "text", text }], isError: true };
@@ -386,318 +102,6 @@ function formatWhen(iso) {
 }
 
 // ---------- Styles ----------
-
-const CAPRI_CSS = Object.entries(CAPRI_CLIPS).map(([mood, clip]) => `
-.arc-assistant-robot[data-skin="capri"][data-mood="${mood}"] .arc-assistant-capri {
-  width: calc(${clip.width} * var(--u)); height: calc(${clip.height} * var(--u));
-}
-.arc-assistant-robot[data-skin="capri"][data-mood="${mood}"] .arc-assistant-capri-strip {
-  background-image: var(--arc-capri-${mood});
-  width: calc(${clip.frames * clip.width} * var(--u)); height: 100%;
-  background-size: 100% 100%;
-  animation: arc-capri-strip ${(clip.frames / clip.fps).toFixed(3)}s steps(${clip.frames}) infinite;
-}
-`).join("\n") + `
-@keyframes arc-capri-strip { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-`;
-
-const CSS = `
-.arc-assistant-root { position: fixed; inset: 0; pointer-events: none; z-index: calc(var(--z-plugin-overlay, 120) - 1); font-family: var(--font-ui); }
-.arc-assistant-root.is-hidden .arc-assistant-robot { display: none; }
-
-.arc-assistant-robot {
-  --u: calc(var(--arc-robot-scale, 1) * 1px);
-  --arc-robot-radius: 34%; --arc-robot-w: calc(40 * var(--u)); --arc-robot-h: calc(40 * var(--u));
-  position: absolute; width: ${ROBOT_SIZE.width}px; height: ${ROBOT_SIZE.height}px; padding: 0; border: none; background: none;
-  pointer-events: auto; cursor: grab; touch-action: none; outline: none; display: grid; place-items: center;
-}
-.arc-assistant-robot[data-shape="round"] { --arc-robot-radius: 50%; }
-.arc-assistant-robot[data-shape="pebble"] { --arc-robot-radius: 60% 40% 56% 44% / 44% 58% 42% 56%; --arc-robot-w: calc(44 * var(--u)); --arc-robot-h: calc(40 * var(--u)); }
-.arc-assistant-robot[data-shape="blob"] { --arc-robot-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; --arc-robot-w: calc(42 * var(--u)); }
-.arc-assistant-robot[data-shape="capsule"] { --arc-robot-radius: calc(999 * var(--u)); --arc-robot-w: calc(50 * var(--u)); --arc-robot-h: calc(34 * var(--u)); }
-.arc-assistant-robot:active { cursor: grabbing; }
-.arc-assistant-shell {
-  position: relative; width: var(--arc-robot-w); height: var(--arc-robot-h); display: grid; place-items: center;
-  background: var(--arc-robot-body, var(--app-text));
-  border-radius: var(--arc-robot-radius);
-  transition: border-radius 420ms var(--ease-standard), transform 420ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
-  animation: arc-assistant-breathe 4.2s ease-in-out infinite;
-}
-.arc-assistant-robot:focus-visible .arc-assistant-shell { box-shadow: 0 0 0 calc(2 * var(--u)) var(--app-canvas), 0 0 0 calc(4 * var(--u)) var(--app-focus-ring); }
-.arc-assistant-ring {
-  position: absolute; inset: -calc(6 * var(--u)); border-radius: inherit; border: calc(2 * var(--u)) solid var(--app-accent); opacity: 0;
-  transition: opacity var(--motion-base) var(--ease-standard);
-}
-.arc-assistant-eyes {
-  display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u));
-  transform: perspective(calc(48 * var(--u))) translate3d(calc(var(--arc-eye-look-x, 0) * var(--u)), calc(var(--arc-eye-look-y, 0) * var(--u)), 0) rotateX(calc(var(--arc-eye-tilt-x, 0) * 1deg)) rotateY(calc(var(--arc-eye-tilt-y, 0) * 1deg));
-  transition: transform 120ms ease-out, gap 420ms var(--ease-standard);
-}
-.arc-assistant-eye {
-  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
-  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(var(--arc-eye-scale-x, 1), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
-  transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
-}
-/* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
-.arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
-.arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
-.arc-assistant-robot.is-following .arc-assistant-shell { animation: none; transform: rotate(-4deg); }
-.arc-assistant-robot.is-dragging { cursor: grabbing; }
-.arc-assistant-robot.is-dragging .arc-assistant-shell { animation: none; transform: rotate(var(--arc-robot-tilt, 0deg)) scale(1.06); transition: transform 120ms ease-out; }
-
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-eye { width: calc((var(--arc-eye-thickness, 8) + 2) * var(--u)); height: calc((var(--arc-eye-height, 10) + 2) * var(--u)); }
-.arc-assistant-robot[data-mood="think"] .arc-assistant-shell { border-radius: 26%; transform: rotate(45deg) scale(0.9); animation: none; }
-.arc-assistant-robot[data-mood="think"] .arc-assistant-eyes { transform: rotate(-45deg); animation: arc-assistant-scan 1.4s ease-in-out infinite; }
-.arc-assistant-robot[data-mood="think"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
-.arc-assistant-robot[data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite; }
-.arc-assistant-robot[data-mood="follow"] .arc-assistant-shell { animation: arc-assistant-bounce 0.45s ease-in-out infinite; }
-.arc-assistant-robot[data-mood="speak"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
-.arc-assistant-robot[data-mood="happy"] .arc-assistant-shell { animation: arc-assistant-hop 0.5s ease-out 1; }
-.arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
-.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
-.arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
-.arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.2 * var(--u)); }
-
-/* While listening the robot is a living blob that grows with the voice: --arc-voice is the mic level, 0..1. */
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-shell {
-  width: calc(var(--arc-robot-w) + 6 * var(--u));
-  height: calc(var(--arc-robot-w) + 6 * var(--u));
-  animation: arc-assistant-listen-morph 2.8s ease-in-out infinite;
-  transform: scale(calc(1 + 0.32 * var(--arc-voice, 0)));
-  transition: transform 90ms ease-out, width 420ms var(--ease-standard), height 420ms var(--ease-standard);
-}
-.arc-assistant-robot[data-mood="listen"] .arc-assistant-eye {
-  height: calc((12 + 4 * var(--arc-voice, 0)) * var(--u));
-  transition: height 90ms ease-out, width 420ms var(--ease-standard), border-radius 420ms var(--ease-standard);
-}
-
-/* Eye expressions, Grok Bot style: the face is the two eyes, so each expression is a shape change. */
-.arc-assistant-robot[data-expression="attentive"] { --arc-eye-scale-x: 1.12; --arc-eye-scale-y: 1.1; }
-.arc-assistant-robot[data-expression="curious"] { --arc-eye-shift-y: -1.2; --arc-eye-scale-x: 1.08; --arc-eye-angle: -5deg; }
-.arc-assistant-robot[data-expression="surprised"] { --arc-eye-scale-x: 1.28; --arc-eye-scale-y: 1.32; }
-.arc-assistant-robot[data-expression="surprised"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
-.arc-assistant-robot[data-expression="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.62 * var(--u)); border-radius: 999px 999px calc(3 * var(--u)) calc(3 * var(--u)); }
-.arc-assistant-robot[data-expression="laughing"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.8 * var(--u)); border-radius: 999px 999px calc(4 * var(--u)) calc(4 * var(--u)); }
-.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.45 * var(--u)); }
-.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:first-child { --arc-eye-angle: 20deg; }
-.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:last-child { --arc-eye-angle: -20deg; }
-.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.7 * var(--u)); --arc-eye-shift-y: 1; }
-.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye:first-child { --arc-eye-angle: -14deg; }
-.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye:last-child { --arc-eye-angle: 14deg; }
-.arc-assistant-robot[data-expression="suspicious"] .arc-assistant-eye:first-child { --arc-eye-scale-y: 0.4; --arc-eye-angle: 8deg; }
-.arc-assistant-robot[data-expression="suspicious"] .arc-assistant-eye:last-child { --arc-eye-scale-x: 1.1; --arc-eye-scale-y: 1.15; }
-.arc-assistant-robot[data-expression="confused"] .arc-assistant-eye:first-child { --arc-eye-scale-x: 0.8; --arc-eye-scale-y: 0.85; --arc-eye-shift-y: 1.4; }
-.arc-assistant-robot[data-expression="confused"] .arc-assistant-eye:last-child { --arc-eye-scale-x: 1.12; --arc-eye-scale-y: 1.08; --arc-eye-shift-y: -1; }
-.arc-assistant-robot[data-expression="bored"] .arc-assistant-eye { width: calc(var(--arc-eye-thickness, 8) * 1.4 * var(--u)); height: calc(var(--arc-eye-height, 10) * 0.22 * var(--u)); }
-.arc-assistant-robot[data-expression="sleepy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.28 * var(--u)); --arc-eye-shift-y: 1.4; }
-.arc-assistant-robot[data-expression="shy"] { --arc-eye-scale-x: 0.86; --arc-eye-scale-y: 0.9; --arc-eye-shift-y: 1.6; --arc-eye-angle: -6deg; }
-/* Blink and wink fold the eye away without fighting an expression's own scale. */
-.arc-assistant-robot.is-blinking { --arc-eye-open: 0.08; }
-.arc-assistant-robot.is-winking .arc-assistant-eye:last-child { --arc-eye-open: 0.08; }
-.arc-assistant-capri { display: none; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
-.arc-assistant-capri-strip { display: block; height: 100%; background-repeat: no-repeat; pointer-events: none; }
-.arc-assistant-robot[data-skin="capri"].has-capri-sprites .arc-assistant-capri { display: block; }
-.arc-assistant-robot[data-skin="capri"].has-capri-sprites .arc-assistant-shell { display: none; }
-.arc-assistant-robot[data-skin="capri"]:focus-visible { outline: calc(2 * var(--u)) solid var(--app-focus-ring); outline-offset: calc(2 * var(--u)); border-radius: 12px; }
-.arc-assistant-root.is-capri .arc-assistant-bubble { box-shadow: 0 10px 30px color-mix(in srgb, black 28%, transparent), 0 2px 6px color-mix(in srgb, black 18%, transparent), 0 0 18px color-mix(in srgb, #22d3ee 55%, transparent); }
-.arc-assistant-root.is-capri .arc-assistant-box { border-color: #22d3ee; box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent), 0 2px 8px color-mix(in srgb, black 16%, transparent), 0 0 18px color-mix(in srgb, #ff2e88 45%, transparent); }
-${CAPRI_CSS}
-@keyframes arc-assistant-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
-@keyframes arc-assistant-morph {
-  0%, 100% { border-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; }
-  33% { border-radius: 52% 48% 60% 40% / 52% 48% 52% 48%; }
-  66% { border-radius: 62% 38% 48% 52% / 42% 58% 46% 54%; }
-}
-@keyframes arc-assistant-listen-morph {
-  0%, 100% { border-radius: 54% 46% 50% 50% / 48% 54% 46% 52%; }
-  25% { border-radius: 46% 54% 58% 42% / 56% 44% 54% 46%; }
-  50% { border-radius: 58% 42% 44% 56% / 44% 58% 42% 56%; }
-  75% { border-radius: 48% 52% 56% 44% / 54% 46% 58% 42%; }
-}
-@keyframes arc-assistant-scan { 0%, 100% { transform: rotate(-45deg) translateX(-2px); } 50% { transform: rotate(-45deg) translateX(2px); } }
-@keyframes arc-assistant-bounce { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.92); } }
-@keyframes arc-assistant-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
-@keyframes arc-assistant-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
-@keyframes arc-assistant-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
-
-/* Bubble and chat box share the robot's look: soft, round, and in the robot's own colors. */
-.arc-assistant-root { --arc-ink: var(--arc-robot-eye, var(--app-canvas)); --arc-fill: var(--arc-robot-body, var(--app-text)); --arc-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
-.arc-assistant-box, .arc-assistant-bubble { position: absolute; pointer-events: auto; display: flex; flex-direction: column; font-size: var(--font-md); }
-.arc-assistant-box[hidden], .arc-assistant-bubble[hidden], .arc-assistant-messages[hidden] { display: none; }
-
-.arc-assistant-bubble {
-  width: max-content; max-width: min(${BUBBLE_WIDTH}px, calc(100vw - 24px)); max-height: min(380px, calc(100vh - 24px));
-  padding: 12px 16px; gap: var(--space-sm); cursor: pointer;
-  background: var(--arc-fill); color: var(--arc-ink); border-radius: 22px;
-  box-shadow: 0 10px 30px color-mix(in srgb, black 28%, transparent), 0 2px 6px color-mix(in srgb, black 18%, transparent);
-  transform-origin: var(--arc-tail-x, calc(100% - 26px)) 100%;
-  animation: arc-assistant-spring 420ms var(--arc-spring);
-}
-.arc-assistant-bubble[data-side="below"] { transform-origin: var(--arc-tail-x, calc(100% - 26px)) 0; }
-.arc-assistant-bubble::after {
-  content: ""; position: absolute; left: calc(var(--arc-tail-x, calc(100% - 26px)) - 8px); width: 16px; height: 16px; background: inherit; border-radius: 4px; transform: rotate(45deg);
-}
-.arc-assistant-bubble[data-side="above"]::after { bottom: -6px; }
-.arc-assistant-bubble[data-side="below"]::after { top: -6px; }
-.arc-assistant-bubble-close {
-  position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%;
-  background: var(--arc-ink); color: var(--arc-fill); border: none; opacity: 0; transform: scale(0.6);
-  transition: opacity 160ms ease, transform 220ms var(--arc-spring);
-}
-.arc-assistant-bubble:hover .arc-assistant-bubble-close, .arc-assistant-bubble:focus-within .arc-assistant-bubble-close { opacity: 1; transform: scale(1); }
-.arc-assistant-bubble-close:hover { background: var(--arc-ink); color: var(--arc-fill); }
-.arc-assistant-bubble-body { position: relative; z-index: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-sm); min-width: 40px; }
-.arc-assistant-bubble .arc-assistant-msg.is-info, .arc-assistant-bubble .arc-assistant-row { color: color-mix(in srgb, var(--arc-ink) 65%, transparent); }
-.arc-assistant-bubble .arc-assistant-msg.is-error { color: var(--arc-ink); font-weight: 500; }
-.arc-assistant-bubble .arc-assistant-msg pre { background: color-mix(in srgb, var(--arc-ink) 10%, transparent); border: none; color: inherit; }
-.arc-assistant-bubble .arc-assistant-dot { background: var(--arc-ink); }
-.arc-assistant-bubble .arc-assistant-card { background: color-mix(in srgb, var(--arc-ink) 9%, transparent); border: none; border-radius: 16px; }
-.arc-assistant-bubble .arc-assistant-card-detail { color: color-mix(in srgb, var(--arc-ink) 72%, transparent); }
-.arc-assistant-bubble .arc-assistant-diff { background: color-mix(in srgb, var(--arc-ink) 10%, transparent); border-radius: 12px; }
-.arc-assistant-bubble .action-button { border-radius: 999px; border: none; color: var(--arc-ink); background: color-mix(in srgb, var(--arc-ink) 12%, transparent); }
-.arc-assistant-bubble .action-button:hover:not(:disabled) { background: color-mix(in srgb, var(--arc-ink) 20%, transparent); }
-.arc-assistant-bubble .action-button--primary, .arc-assistant-bubble .action-button--primary:hover:not(:disabled) { background: var(--arc-ink); color: var(--arc-fill); }
-.arc-assistant-bubble .arc-assistant-field-input { border: none; border-radius: 12px; background: color-mix(in srgb, var(--arc-ink) 10%, transparent); color: inherit; }
-.arc-assistant-typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
-.arc-assistant-bubble-body > .arc-assistant-typing:only-child { align-self: center; justify-content: center; }
-.arc-assistant-typing span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.35; animation: arc-assistant-dot 1s ease-in-out infinite; }
-.arc-assistant-typing span:nth-child(2) { animation-delay: 0.14s; }
-.arc-assistant-typing span:nth-child(3) { animation-delay: 0.28s; }
-@keyframes arc-assistant-dot { 0%, 70%, 100% { opacity: 0.35; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-3px); } }
-@keyframes arc-assistant-spring { from { opacity: 0; transform: scale(0.6) translateY(8px); } to { opacity: 1; transform: none; } }
-
-.arc-assistant-box {
-  width: min(${CHAT_SIZE.width}px, calc(100vw - 24px)); max-height: min(${CHAT_SIZE.height}px, calc(100vh - 24px)); overflow: hidden;
-  background: var(--app-raised); color: var(--app-text); border-radius: 24px;
-  border: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
-  box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent), 0 2px 8px color-mix(in srgb, black 16%, transparent);
-  animation: arc-assistant-spring 380ms var(--arc-spring);
-}
-.arc-assistant-box[data-anchor="pointer"] { transform-origin: 0 0; }
-.arc-assistant-box[data-anchor="robot"] { transform-origin: calc(100% - 26px) 100%; }
-.arc-assistant-messages { flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 16px 16px 4px; display: flex; flex-direction: column; gap: 10px; }
-.arc-assistant-messages:empty { display: none; }
-.arc-assistant-msg { min-width: 0; max-width: 100%; box-sizing: border-box; line-height: var(--leading-normal); overflow-wrap: anywhere; }
-.arc-assistant-msg p { margin: 0 0 var(--space-xs); white-space: pre-wrap; }
-.arc-assistant-msg p:last-child { margin-bottom: 0; }
-.arc-assistant-box .arc-assistant-msg.is-user {
-  align-self: flex-end; max-width: 82%; padding: 8px 14px; border-radius: 18px 18px 6px 18px;
-  background: var(--arc-fill); color: var(--arc-ink); white-space: pre-wrap;
-}
-.arc-assistant-box .arc-assistant-msg.is-assistant { align-self: flex-start; max-width: 92%; padding: 8px 14px; border-radius: 18px 18px 18px 6px; background: color-mix(in srgb, var(--app-text) 7%, transparent); }
-.arc-assistant-msg.is-info { color: var(--app-muted); font-size: var(--font-sm); }
-.arc-assistant-msg.is-error { color: var(--app-error); font-size: var(--font-sm); }
-.arc-assistant-msg pre { margin: var(--space-xs) 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--app-canvas) 70%, transparent); overflow-x: auto; font-family: var(--font-code); font-size: var(--font-sm); }
-.arc-assistant-msg code { font-family: var(--font-code); font-size: 0.95em; }
-.arc-assistant-row { display: flex; align-items: center; gap: 6px; color: var(--app-muted); font-size: var(--font-sm); }
-.arc-assistant-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; animation: arc-assistant-dot 1s ease-in-out infinite; }
-.arc-assistant-card { border-radius: 16px; background: var(--app-surface); padding: 12px; display: flex; flex-direction: column; gap: var(--space-sm); cursor: default; min-width: min(260px, 100%); box-sizing: border-box; }
-.arc-assistant-card-title { font-weight: 600; }
-.arc-assistant-card-detail { color: var(--app-secondary); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-sm); }
-.arc-assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: flex-end; align-items: center; }
-.arc-assistant-diff { max-height: 200px; overflow: auto; padding: 6px 0; font-family: var(--font-code); font-size: var(--font-sm); }
-.arc-assistant-diff div { padding: 0 10px; white-space: pre; }
-.arc-assistant-diff .is-add { background: color-mix(in srgb, var(--app-success) 22%, transparent); }
-.arc-assistant-diff .is-remove { background: color-mix(in srgb, var(--app-error) 22%, transparent); }
-.arc-assistant-check { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--font-sm); }
-.arc-assistant-composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; }
-.arc-assistant-input {
-  flex: 1; min-width: 0; min-height: 34px; max-height: 140px; resize: none; overflow-x: hidden; padding: 7px 0;
-  border: none; background: transparent; color: var(--app-text); font: inherit; line-height: var(--leading-normal); outline: none;
-}
-.arc-assistant-input::placeholder { color: var(--app-muted); }
-.arc-assistant-send {
-  flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: none; border-radius: 50%;
-  background: var(--arc-fill); color: var(--arc-ink); cursor: pointer;
-  transition: transform 220ms var(--arc-spring), opacity 160ms ease;
-}
-.arc-assistant-send:hover { transform: scale(1.08); }
-.arc-assistant-send:active { transform: scale(0.94); }
-.arc-assistant-send:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }
-.arc-assistant-send.is-empty { opacity: 0.35; transform: scale(0.9); }
-.arc-assistant-field-input {
-  min-height: var(--control-height-md); padding: 0 10px; border-radius: 12px; border: 1px solid var(--app-border);
-  background: var(--app-input); color: var(--app-text); font: inherit;
-}
-.arc-assistant-field-input:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: -1px; }
-.arc-assistant-listening { padding: 10px 16px 0; color: var(--app-secondary); font-size: var(--font-sm); }
-.arc-assistant-listening[hidden] { display: none; }
-
-.arc-assistant-panel { height: 100%; overflow: auto; background: var(--app-canvas); color: var(--app-text); font-family: var(--font-ui); font-size: var(--font-md); }
-.arc-assistant-panel-header {
-  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; padding: 0 var(--space-xl);
-  background: var(--app-surface); border-bottom: 1px solid var(--app-border); box-sizing: border-box;
-}
-.arc-assistant-panel-header .arc-assistant-svg { color: var(--app-secondary); }
-.arc-assistant-panel-title { flex: 1; font-size: var(--font-lg); font-weight: 500; }
-.arc-assistant-panel-body { max-width: 760px; margin: 0 auto; padding: var(--space-2xl) var(--space-xl) var(--space-3xl); box-sizing: border-box; }
-.arc-assistant-section-head { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
-.arc-assistant-section-head .settings-section-title { flex: 1; margin: 0; }
-.arc-assistant-panel .settings-card { overflow: visible; }
-.arc-assistant-panel .settings-card > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
-.arc-assistant-panel .settings-card > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
-.arc-assistant-panel .settings-row .theme-color-popover { left: auto; right: 0; z-index: var(--z-popover); }
-.arc-assistant-size { display: flex; align-items: center; gap: var(--space-sm); width: 100%; }
-.arc-assistant-size input { flex: 1; }
-.arc-assistant-size output { min-width: 3ch; text-align: right; color: var(--app-secondary); font-variant-numeric: tabular-nums; }
-.plugin-view-host:has(> .arc-assistant-panel) { padding: 0; overflow: hidden; }
-.arc-assistant-settings { margin-top: var(--space-3xl); }
-.arc-assistant-chat-row { cursor: pointer; }
-.arc-assistant-chat-row:hover { background: var(--app-hover); }
-.arc-assistant-chat-row:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: -2px; }
-.arc-assistant-chat-row.is-active .settings-row-title::after { content: " · Active"; color: var(--app-accent); font-weight: 400; }
-.arc-assistant-chat-row .settings-row-control { width: auto; }
-.arc-assistant-empty { padding: var(--space-xl); color: var(--app-muted); text-align: center; }
-.arc-assistant-control { display: flex; justify-content: flex-end; gap: var(--space-sm); width: 100%; }
-.arc-assistant-control .arc-select { width: 100%; }
-.arc-assistant-picker { display: inline-flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
-.arc-assistant-picker-trigger {
-  display: inline-flex; align-items: center; gap: 8px; max-width: 230px; min-width: 0; height: 28px; padding: 0 8px;
-  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--app-secondary);
-  font: inherit; font-size: var(--font-md); font-weight: 400; cursor: pointer;
-}
-.arc-assistant-picker-trigger:hover, .arc-assistant-picker-trigger[aria-expanded="true"] { border-color: var(--app-border); background: var(--app-raised); color: var(--app-text); }
-.arc-assistant-picker-trigger > span:last-child { max-width: 180px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arc-assistant-picker-trigger > svg, .arc-assistant-picker-providers button svg { flex: 0 0 auto; }
-.arc-assistant-picker-glyph { display: inline-flex; flex: 0 0 auto; }
-.arc-assistant-picker-popover {
-  position: fixed; z-index: var(--z-popover); display: grid; grid-template-columns: minmax(0, 1fr) 190px;
-  border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-raised);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); overflow: hidden; box-sizing: border-box;
-}
-.arc-assistant-picker-popover[hidden] { display: none; }
-.arc-assistant-picker-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow: hidden; }
-.arc-assistant-picker-search {
-  flex: 0 0 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
-  border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-surface); color: var(--app-muted);
-}
-.arc-assistant-picker-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--app-text); font: inherit; font-size: var(--font-md); outline: none; }
-.arc-assistant-picker-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 2px; }
-.arc-assistant-picker-option {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 0; border-radius: 6px;
-  background: transparent; color: var(--app-text); text-align: left; font: inherit; font-size: var(--font-md); cursor: pointer;
-}
-.arc-assistant-picker-option:hover, .arc-assistant-picker-option.selected { background: var(--app-selected); }
-.arc-assistant-picker-option > span:first-child { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arc-assistant-picker-option small { color: var(--app-muted); font-size: var(--font-xs); }
-.arc-assistant-picker-empty { margin: 4px 0; padding: 8px; color: var(--app-muted); font-size: var(--font-sm); }
-.arc-assistant-picker-providers { min-width: 0; padding: 8px; border-left: 1px solid var(--app-border); overflow-y: auto; box-sizing: border-box; }
-.arc-assistant-picker-providers h4 { margin: 2px 0 8px; font-size: var(--font-sm); font-weight: 500; color: var(--app-secondary); }
-.arc-assistant-picker-providers button {
-  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 0; border-radius: 6px;
-  background: transparent; color: var(--app-secondary); text-align: left; font: inherit; font-size: var(--font-md); cursor: pointer;
-}
-.arc-assistant-picker-providers button:hover, .arc-assistant-picker-providers button.selected { background: var(--app-selected); color: var(--app-text); }
-.arc-assistant-picker-providers button > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.arc-assistant-svg { display: inline-flex; }
-
-@media (prefers-reduced-motion: reduce) {
-  .arc-assistant-shell, .arc-assistant-eye, .arc-assistant-eyes, .arc-assistant-ring, .arc-assistant-bubble, .arc-assistant-box, .arc-assistant-typing span, .arc-assistant-dot, .arc-assistant-send, .arc-assistant-capri, .arc-assistant-capri-strip { animation: none !important; transition: none !important; }
-  .arc-assistant-robot[data-mood="listen"] .arc-assistant-ring { opacity: 1; }
-}
-`;
 
 const ICONS = {
   send: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
@@ -825,7 +229,7 @@ export function activate(api) {
     },
   });
 
-  api.ui.addStyles(CSS);
+  api.ui.addStyles(capriCss());
   api.icons.register("assistant", ICONS.robot);
   api.ui.registerAction({ id: "open", label: "Arc Assistant", title: "Arc Assistant", icon: "assistant", onClick: () => api.app.openPanel("assistant") });
 

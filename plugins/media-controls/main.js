@@ -1,3 +1,5 @@
+import "./styles.css";
+
 const PLAYER_PREFIX = "org.mpris.MediaPlayer2.";
 const MPRIS_PATH = "/org/mpris/MediaPlayer2";
 const PROPERTIES_GET_ALL = "org.freedesktop.DBus.Properties.GetAll";
@@ -17,112 +19,6 @@ const ICONS = {
   close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>`,
 };
 
-const STYLES = `
-  .arc-mc-float {
-    position: fixed;
-    right: 20px;
-    bottom: 20px;
-    z-index: 99999;
-    width: 340px;
-    border-radius: 10px;
-    overflow: hidden;
-    background: var(--arc-panel, #1e1e24);
-    color: var(--arc-text, #f2f2f4);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-    font-family: system-ui, sans-serif;
-    font-size: 13px;
-    user-select: none;
-  }
-  .arc-mc-float[hidden] { display: none; }
-  .arc-mc-view { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .arc-mc-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .arc-mc-art {
-    flex: none;
-    width: 72px;
-    height: 72px;
-    border-radius: 6px;
-    overflow: hidden;
-    background: rgba(255, 255, 255, 0.06);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .arc-mc-art-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .arc-mc-art-empty { color: rgba(255, 255, 255, 0.3); }
-  .arc-mc-art-empty svg { width: 24px; height: 24px; display: block; }
-  .arc-mc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-  .arc-mc-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .arc-mc-title { font-weight: 600; white-space: nowrap; overflow: hidden; }
-  .arc-mc-title-text { display: inline-block; white-space: nowrap; }
-  .arc-mc-title-text[data-scroll="true"] { animation: arc-mc-marquee var(--arc-mc-duration, 6s) ease-in-out infinite alternate; }
-  .arc-mc-meta { color: rgba(255, 255, 255, 0.55); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .arc-mc-controls { flex: none; display: flex; justify-content: center; gap: 0; }
-  .arc-mc-btn {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: inherit;
-    cursor: pointer;
-  }
-  .arc-mc-btn svg { width: 18px; height: 18px; display: block; }
-  .arc-mc-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
-  .arc-mc-btn:disabled { opacity: 0.35; cursor: default; }
-  .arc-mc-tools { flex: none; align-self: flex-start; display: flex; align-items: center; gap: 0; }
-  .arc-mc-tool {
-    display: grid;
-    place-items: center;
-    width: 22px;
-    height: 22px;
-    padding: 0;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.6);
-    cursor: pointer;
-  }
-  .arc-mc-tool svg { width: 14px; height: 14px; display: block; }
-  .arc-mc-tool:hover { background: rgba(255, 255, 255, 0.12); color: inherit; }
-  .arc-mc-float[data-minimized="true"] { width: auto; }
-  .arc-mc-float[data-minimized="true"] .arc-mc-view { padding: 6px; }
-  .arc-mc-float[data-minimized="true"] .arc-mc-body,
-  .arc-mc-float[data-minimized="true"] .arc-mc-players,
-  .arc-mc-float[data-minimized="true"] .arc-mc-tools,
-  .arc-mc-float[data-minimized="true"] .arc-mc-message { display: none; }
-  @keyframes arc-mc-marquee {
-    from { transform: translateX(0); }
-    to { transform: translateX(var(--arc-mc-shift, 0)); }
-  }
-  .arc-mc-players { display: flex; flex-direction: column; gap: 2px; max-height: 140px; overflow-y: auto; }
-  .arc-mc-players:empty { display: none; }
-  .arc-mc-player {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-    width: 100%;
-    text-align: left;
-    padding: 5px 8px;
-    border-radius: 6px;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-  .arc-mc-player:hover { background: rgba(255, 255, 255, 0.08); }
-  .arc-mc-player[data-active="true"] { background: rgba(255, 255, 255, 0.12); }
-  .arc-mc-player-name { font-size: 12px; font-weight: 600; }
-  .arc-mc-player-track { font-size: 11px; color: rgba(255, 255, 255, 0.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .arc-mc-message { font-size: 11px; color: rgba(255, 255, 255, 0.55); line-height: 1.4; }
-  .arc-mc-panel .arc-mc-view { max-width: 420px; }
-  .arc-mc-panel .arc-mc-art { width: 56px; height: 56px; }
-`;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -505,8 +401,6 @@ export async function activate(api) {
   }
   if (state.unsupported) state.error = state.unsupported;
 
-  const removeStyles = api.ui.addStyles(STYLES);
-
   const panelView = createView(actions);
 
   api.ui.registerPanel({
@@ -672,6 +566,5 @@ export async function activate(api) {
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerup", onPointerUp);
     floating.remove();
-    removeStyles();
   };
 }

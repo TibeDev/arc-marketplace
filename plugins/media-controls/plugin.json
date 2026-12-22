@@ -1,7 +1,7 @@
 {
   "id": "media-controls",
   "name": "Media controls",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Floating MPRIS media controls with previous, play/pause, next, and player switching.",
   "main": "main.js",
   "tags": [

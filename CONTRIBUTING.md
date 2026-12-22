@@ -8,7 +8,7 @@ Plugins authored by Arc stay in this repository. Third-party plugins live in the
 
 ### Inline plugin
 
-1. Create `plugins/<id>/` with `plugin.json`, `main.js`, and optional assets. The folder name must equal the plugin `id`.
+1. Create `plugins/<id>/` with `plugin.json`, `main.js`, and optional relative `.js`, `.mjs`, or `.css` files imported from `main.js`. The folder name must equal the plugin `id`.
 2. Use the plugin ID rules: 2–64 lowercase letters, numbers, dots, underscores, or hyphens.
 3. Add optional marketplace metadata to `plugin.json`: `author`, `repository`, `tags`, `icon`, or `iconGlyph` + `iconColor`. Unknown fields are ignored by Arc.
 4. Run `node scripts/build-registry.mjs`.

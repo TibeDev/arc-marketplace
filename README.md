@@ -4,7 +4,7 @@ The plugin and theme marketplace for [Arc](https://github.com/TibeDev/arc-editor
 
 This repository was called `arc-plugins`. GitHub redirects the old name, so Arc builds that still read from `TibeDev/arc-plugins` keep working.
 
-Arc reads `registry.json` from this repository and downloads each file from the source named in its entry: either this repository or a pinned commit in an external GitHub repository. Plugins are plain ES modules: `plugin.json` and `main.js`. Themes are `themes/<id>/theme.json` with a `colors` map.
+Arc reads `registry.json` from this repository and downloads each file from the source named in its entry: either this repository or a pinned commit in an external GitHub repository. Plugins are ES module folders with `plugin.json` and `main.js`, plus optional relative `.js`, `.mjs`, and `.css` files imported from `main.js`. Themes are `themes/<id>/theme.json` with a `colors` map.
 
 **Plugins are not sandboxed.** They run inside Arc with access to files, processes, terminals, the network, secrets, and MCP. Install only plugins you trust. Every plugin enters through a pull request reviewed by a maintainer.
 

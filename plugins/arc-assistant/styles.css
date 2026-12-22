@@ -1,0 +1,294 @@
+.arc-assistant-root { position: fixed; inset: 0; pointer-events: none; z-index: calc(var(--z-plugin-overlay, 120) - 1); font-family: var(--font-ui); }
+.arc-assistant-root.is-hidden .arc-assistant-robot { display: none; }
+
+.arc-assistant-robot {
+  --u: calc(var(--arc-robot-scale, 1) * 1px);
+  --arc-robot-radius: 34%; --arc-robot-w: calc(40 * var(--u)); --arc-robot-h: calc(40 * var(--u));
+  position: absolute; width: 52px; height: 52px; padding: 0; border: none; background: none;
+  pointer-events: auto; cursor: grab; touch-action: none; outline: none; display: grid; place-items: center;
+}
+.arc-assistant-robot[data-shape="round"] { --arc-robot-radius: 50%; }
+.arc-assistant-robot[data-shape="pebble"] { --arc-robot-radius: 60% 40% 56% 44% / 44% 58% 42% 56%; --arc-robot-w: calc(44 * var(--u)); --arc-robot-h: calc(40 * var(--u)); }
+.arc-assistant-robot[data-shape="blob"] { --arc-robot-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; --arc-robot-w: calc(42 * var(--u)); }
+.arc-assistant-robot[data-shape="capsule"] { --arc-robot-radius: calc(999 * var(--u)); --arc-robot-w: calc(50 * var(--u)); --arc-robot-h: calc(34 * var(--u)); }
+.arc-assistant-robot:active { cursor: grabbing; }
+.arc-assistant-shell {
+  position: relative; width: var(--arc-robot-w); height: var(--arc-robot-h); display: grid; place-items: center;
+  background: var(--arc-robot-body, var(--app-text));
+  border-radius: var(--arc-robot-radius);
+  transition: border-radius 420ms var(--ease-standard), transform 420ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
+  animation: arc-assistant-breathe 4.2s ease-in-out infinite;
+}
+.arc-assistant-robot:focus-visible .arc-assistant-shell { box-shadow: 0 0 0 calc(2 * var(--u)) var(--app-canvas), 0 0 0 calc(4 * var(--u)) var(--app-focus-ring); }
+.arc-assistant-ring {
+  position: absolute; inset: -calc(6 * var(--u)); border-radius: inherit; border: calc(2 * var(--u)) solid var(--app-accent); opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-standard);
+}
+.arc-assistant-eyes {
+  display: flex; gap: calc(var(--arc-eye-spacing, 7) * var(--u));
+  transform: perspective(calc(48 * var(--u))) translate3d(calc(var(--arc-eye-look-x, 0) * var(--u)), calc(var(--arc-eye-look-y, 0) * var(--u)), 0) rotateX(calc(var(--arc-eye-tilt-x, 0) * 1deg)) rotateY(calc(var(--arc-eye-tilt-y, 0) * 1deg));
+  transition: transform 120ms ease-out, gap 420ms var(--ease-standard);
+}
+.arc-assistant-eye {
+  width: calc(var(--arc-eye-thickness, 8) * var(--u)); height: calc(var(--arc-eye-height, 10) * var(--u)); border-radius: 999px; background: var(--arc-robot-eye, var(--app-canvas));
+  transform: translateX(calc(var(--arc-eye-shift-x, 0) * var(--u))) translateY(calc(var(--arc-eye-shift-y, 0) * var(--u))) rotate(var(--arc-eye-angle, 0deg)) scale(var(--arc-eye-scale-x, 1), calc(var(--arc-eye-scale-y, 1) * var(--arc-eye-open, 1)));
+  transition: transform 160ms var(--ease-standard), width 420ms var(--ease-standard), height 420ms var(--ease-standard), border-radius 420ms var(--ease-standard), background var(--motion-base) var(--ease-standard);
+}
+/* The blob shape slowly wobbles; speaking keeps the wobble under the bounce. */
+.arc-assistant-robot[data-shape="blob"] .arc-assistant-shell { animation: arc-assistant-breathe 4.2s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
+.arc-assistant-robot[data-shape="blob"][data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite, arc-assistant-morph 7s ease-in-out infinite; }
+.arc-assistant-robot.is-following .arc-assistant-shell { animation: none; transform: rotate(-4deg); }
+.arc-assistant-robot.is-dragging { cursor: grabbing; }
+.arc-assistant-robot.is-dragging .arc-assistant-shell { animation: none; transform: rotate(var(--arc-robot-tilt, 0deg)) scale(1.06); transition: transform 120ms ease-out; }
+
+.arc-assistant-robot[data-mood="listen"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
+.arc-assistant-robot[data-mood="listen"] .arc-assistant-eye { width: calc((var(--arc-eye-thickness, 8) + 2) * var(--u)); height: calc((var(--arc-eye-height, 10) + 2) * var(--u)); }
+.arc-assistant-robot[data-mood="think"] .arc-assistant-shell { border-radius: 26%; transform: rotate(45deg) scale(0.9); animation: none; }
+.arc-assistant-robot[data-mood="think"] .arc-assistant-eyes { transform: rotate(-45deg); animation: arc-assistant-scan 1.4s ease-in-out infinite; }
+.arc-assistant-robot[data-mood="think"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
+.arc-assistant-robot[data-mood="speak"] .arc-assistant-shell { animation: arc-assistant-bounce 0.6s ease-in-out infinite; }
+.arc-assistant-robot[data-mood="follow"] .arc-assistant-shell { animation: arc-assistant-bounce 0.45s ease-in-out infinite; }
+.arc-assistant-robot[data-mood="speak"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
+.arc-assistant-robot[data-mood="happy"] .arc-assistant-shell { animation: arc-assistant-hop 0.5s ease-out 1; }
+.arc-assistant-robot[data-mood="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.6 * var(--u)); }
+.arc-assistant-robot[data-mood="error"] .arc-assistant-shell { animation: arc-assistant-shake 0.4s ease-in-out 2; }
+.arc-assistant-robot[data-mood="error"] .arc-assistant-eye { background: var(--app-error); height: calc(var(--arc-eye-height, 10) * 0.4 * var(--u)); }
+.arc-assistant-robot[data-mood="sleep"] .arc-assistant-shell { transform: scale(0.92, 0.84); animation: none; opacity: 0.85; }
+.arc-assistant-robot[data-mood="sleep"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.2 * var(--u)); }
+
+/* While listening the robot is a living blob that grows with the voice: --arc-voice is the mic level, 0..1. */
+.arc-assistant-robot[data-mood="listen"] .arc-assistant-shell {
+  width: calc(var(--arc-robot-w) + 6 * var(--u));
+  height: calc(var(--arc-robot-w) + 6 * var(--u));
+  animation: arc-assistant-listen-morph 2.8s ease-in-out infinite;
+  transform: scale(calc(1 + 0.32 * var(--arc-voice, 0)));
+  transition: transform 90ms ease-out, width 420ms var(--ease-standard), height 420ms var(--ease-standard);
+}
+.arc-assistant-robot[data-mood="listen"] .arc-assistant-eye {
+  height: calc((12 + 4 * var(--arc-voice, 0)) * var(--u));
+  transition: height 90ms ease-out, width 420ms var(--ease-standard), border-radius 420ms var(--ease-standard);
+}
+
+/* Eye expressions, Grok Bot style: the face is the two eyes, so each expression is a shape change. */
+.arc-assistant-robot[data-expression="attentive"] { --arc-eye-scale-x: 1.12; --arc-eye-scale-y: 1.1; }
+.arc-assistant-robot[data-expression="curious"] { --arc-eye-shift-y: -1.2; --arc-eye-scale-x: 1.08; --arc-eye-angle: -5deg; }
+.arc-assistant-robot[data-expression="surprised"] { --arc-eye-scale-x: 1.28; --arc-eye-scale-y: 1.32; }
+.arc-assistant-robot[data-expression="surprised"] .arc-assistant-eyes { gap: calc((var(--arc-eye-spacing, 7) + 2) * var(--u)); }
+.arc-assistant-robot[data-expression="happy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.62 * var(--u)); border-radius: 999px 999px calc(3 * var(--u)) calc(3 * var(--u)); }
+.arc-assistant-robot[data-expression="laughing"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.8 * var(--u)); border-radius: 999px 999px calc(4 * var(--u)) calc(4 * var(--u)); }
+.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.45 * var(--u)); }
+.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:first-child { --arc-eye-angle: 20deg; }
+.arc-assistant-robot[data-expression="angry"] .arc-assistant-eye:last-child { --arc-eye-angle: -20deg; }
+.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.7 * var(--u)); --arc-eye-shift-y: 1; }
+.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye:first-child { --arc-eye-angle: -14deg; }
+.arc-assistant-robot[data-expression="sad"] .arc-assistant-eye:last-child { --arc-eye-angle: 14deg; }
+.arc-assistant-robot[data-expression="suspicious"] .arc-assistant-eye:first-child { --arc-eye-scale-y: 0.4; --arc-eye-angle: 8deg; }
+.arc-assistant-robot[data-expression="suspicious"] .arc-assistant-eye:last-child { --arc-eye-scale-x: 1.1; --arc-eye-scale-y: 1.15; }
+.arc-assistant-robot[data-expression="confused"] .arc-assistant-eye:first-child { --arc-eye-scale-x: 0.8; --arc-eye-scale-y: 0.85; --arc-eye-shift-y: 1.4; }
+.arc-assistant-robot[data-expression="confused"] .arc-assistant-eye:last-child { --arc-eye-scale-x: 1.12; --arc-eye-scale-y: 1.08; --arc-eye-shift-y: -1; }
+.arc-assistant-robot[data-expression="bored"] .arc-assistant-eye { width: calc(var(--arc-eye-thickness, 8) * 1.4 * var(--u)); height: calc(var(--arc-eye-height, 10) * 0.22 * var(--u)); }
+.arc-assistant-robot[data-expression="sleepy"] .arc-assistant-eye { height: calc(var(--arc-eye-height, 10) * 0.28 * var(--u)); --arc-eye-shift-y: 1.4; }
+.arc-assistant-robot[data-expression="shy"] { --arc-eye-scale-x: 0.86; --arc-eye-scale-y: 0.9; --arc-eye-shift-y: 1.6; --arc-eye-angle: -6deg; }
+/* Blink and wink fold the eye away without fighting an expression's own scale. */
+.arc-assistant-robot.is-blinking { --arc-eye-open: 0.08; }
+.arc-assistant-robot.is-winking .arc-assistant-eye:last-child { --arc-eye-open: 0.08; }
+.arc-assistant-capri { display: none; position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); overflow: hidden; pointer-events: none; }
+.arc-assistant-capri-strip { display: block; height: 100%; background-repeat: no-repeat; pointer-events: none; }
+.arc-assistant-robot[data-skin="capri"].has-capri-sprites .arc-assistant-capri { display: block; }
+.arc-assistant-robot[data-skin="capri"].has-capri-sprites .arc-assistant-shell { display: none; }
+.arc-assistant-robot[data-skin="capri"]:focus-visible { outline: calc(2 * var(--u)) solid var(--app-focus-ring); outline-offset: calc(2 * var(--u)); border-radius: 12px; }
+.arc-assistant-root.is-capri .arc-assistant-bubble { box-shadow: 0 10px 30px color-mix(in srgb, black 28%, transparent), 0 2px 6px color-mix(in srgb, black 18%, transparent), 0 0 18px color-mix(in srgb, #22d3ee 55%, transparent); }
+.arc-assistant-root.is-capri .arc-assistant-box { border-color: #22d3ee; box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent), 0 2px 8px color-mix(in srgb, black 16%, transparent), 0 0 18px color-mix(in srgb, #ff2e88 45%, transparent); }
+@keyframes arc-assistant-breathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes arc-assistant-morph {
+  0%, 100% { border-radius: 58% 42% 54% 46% / 46% 56% 44% 54%; }
+  33% { border-radius: 52% 48% 60% 40% / 52% 48% 52% 48%; }
+  66% { border-radius: 62% 38% 48% 52% / 42% 58% 46% 54%; }
+}
+@keyframes arc-assistant-listen-morph {
+  0%, 100% { border-radius: 54% 46% 50% 50% / 48% 54% 46% 52%; }
+  25% { border-radius: 46% 54% 58% 42% / 56% 44% 54% 46%; }
+  50% { border-radius: 58% 42% 44% 56% / 44% 58% 42% 56%; }
+  75% { border-radius: 48% 52% 56% 44% / 54% 46% 58% 42%; }
+}
+@keyframes arc-assistant-scan { 0%, 100% { transform: rotate(-45deg) translateX(-2px); } 50% { transform: rotate(-45deg) translateX(2px); } }
+@keyframes arc-assistant-bounce { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.06, 0.92); } }
+@keyframes arc-assistant-hop { 0% { transform: translateY(0); } 40% { transform: translateY(-6px); } 100% { transform: translateY(0); } }
+@keyframes arc-assistant-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@keyframes arc-assistant-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* Bubble and chat box share the robot's look: soft, round, and in the robot's own colors. */
+.arc-assistant-root { --arc-ink: var(--arc-robot-eye, var(--app-canvas)); --arc-fill: var(--arc-robot-body, var(--app-text)); --arc-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+.arc-assistant-box, .arc-assistant-bubble { position: absolute; pointer-events: auto; display: flex; flex-direction: column; font-size: var(--font-md); }
+.arc-assistant-box[hidden], .arc-assistant-bubble[hidden], .arc-assistant-messages[hidden] { display: none; }
+
+.arc-assistant-bubble {
+  width: max-content; max-width: min(340px, calc(100vw - 24px)); max-height: min(380px, calc(100vh - 24px));
+  padding: 12px 16px; gap: var(--space-sm); cursor: pointer;
+  background: var(--arc-fill); color: var(--arc-ink); border-radius: 22px;
+  box-shadow: 0 10px 30px color-mix(in srgb, black 28%, transparent), 0 2px 6px color-mix(in srgb, black 18%, transparent);
+  transform-origin: var(--arc-tail-x, calc(100% - 26px)) 100%;
+  animation: arc-assistant-spring 420ms var(--arc-spring);
+}
+.arc-assistant-bubble[data-side="below"] { transform-origin: var(--arc-tail-x, calc(100% - 26px)) 0; }
+.arc-assistant-bubble::after {
+  content: ""; position: absolute; left: calc(var(--arc-tail-x, calc(100% - 26px)) - 8px); width: 16px; height: 16px; background: inherit; border-radius: 4px; transform: rotate(45deg);
+}
+.arc-assistant-bubble[data-side="above"]::after { bottom: -6px; }
+.arc-assistant-bubble[data-side="below"]::after { top: -6px; }
+.arc-assistant-bubble-close {
+  position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; min-width: 0; padding: 0; border-radius: 50%;
+  background: var(--arc-ink); color: var(--arc-fill); border: none; opacity: 0; transform: scale(0.6);
+  transition: opacity 160ms ease, transform 220ms var(--arc-spring);
+}
+.arc-assistant-bubble:hover .arc-assistant-bubble-close, .arc-assistant-bubble:focus-within .arc-assistant-bubble-close { opacity: 1; transform: scale(1); }
+.arc-assistant-bubble-close:hover { background: var(--arc-ink); color: var(--arc-fill); }
+.arc-assistant-bubble-body { position: relative; z-index: 1; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-sm); min-width: 40px; }
+.arc-assistant-bubble .arc-assistant-msg.is-info, .arc-assistant-bubble .arc-assistant-row { color: color-mix(in srgb, var(--arc-ink) 65%, transparent); }
+.arc-assistant-bubble .arc-assistant-msg.is-error { color: var(--arc-ink); font-weight: 500; }
+.arc-assistant-bubble .arc-assistant-msg pre { background: color-mix(in srgb, var(--arc-ink) 10%, transparent); border: none; color: inherit; }
+.arc-assistant-bubble .arc-assistant-dot { background: var(--arc-ink); }
+.arc-assistant-bubble .arc-assistant-card { background: color-mix(in srgb, var(--arc-ink) 9%, transparent); border: none; border-radius: 16px; }
+.arc-assistant-bubble .arc-assistant-card-detail { color: color-mix(in srgb, var(--arc-ink) 72%, transparent); }
+.arc-assistant-bubble .arc-assistant-diff { background: color-mix(in srgb, var(--arc-ink) 10%, transparent); border-radius: 12px; }
+.arc-assistant-bubble .action-button { border-radius: 999px; border: none; color: var(--arc-ink); background: color-mix(in srgb, var(--arc-ink) 12%, transparent); }
+.arc-assistant-bubble .action-button:hover:not(:disabled) { background: color-mix(in srgb, var(--arc-ink) 20%, transparent); }
+.arc-assistant-bubble .action-button--primary, .arc-assistant-bubble .action-button--primary:hover:not(:disabled) { background: var(--arc-ink); color: var(--arc-fill); }
+.arc-assistant-bubble .arc-assistant-field-input { border: none; border-radius: 12px; background: color-mix(in srgb, var(--arc-ink) 10%, transparent); color: inherit; }
+.arc-assistant-typing { display: inline-flex; gap: 5px; padding: 4px 2px; }
+.arc-assistant-bubble-body > .arc-assistant-typing:only-child { align-self: center; justify-content: center; }
+.arc-assistant-typing span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.35; animation: arc-assistant-dot 1s ease-in-out infinite; }
+.arc-assistant-typing span:nth-child(2) { animation-delay: 0.14s; }
+.arc-assistant-typing span:nth-child(3) { animation-delay: 0.28s; }
+@keyframes arc-assistant-dot { 0%, 70%, 100% { opacity: 0.35; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-3px); } }
+@keyframes arc-assistant-spring { from { opacity: 0; transform: scale(0.6) translateY(8px); } to { opacity: 1; transform: none; } }
+
+.arc-assistant-box {
+  width: min(360px, calc(100vw - 24px)); max-height: min(420px, calc(100vh - 24px)); overflow: hidden;
+  background: var(--app-raised); color: var(--app-text); border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 60%, transparent);
+  box-shadow: 0 16px 40px color-mix(in srgb, black 30%, transparent), 0 2px 8px color-mix(in srgb, black 16%, transparent);
+  animation: arc-assistant-spring 380ms var(--arc-spring);
+}
+.arc-assistant-box[data-anchor="pointer"] { transform-origin: 0 0; }
+.arc-assistant-box[data-anchor="robot"] { transform-origin: calc(100% - 26px) 100%; }
+.arc-assistant-messages { flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 16px 16px 4px; display: flex; flex-direction: column; gap: 10px; }
+.arc-assistant-messages:empty { display: none; }
+.arc-assistant-msg { min-width: 0; max-width: 100%; box-sizing: border-box; line-height: var(--leading-normal); overflow-wrap: anywhere; }
+.arc-assistant-msg p { margin: 0 0 var(--space-xs); white-space: pre-wrap; }
+.arc-assistant-msg p:last-child { margin-bottom: 0; }
+.arc-assistant-box .arc-assistant-msg.is-user {
+  align-self: flex-end; max-width: 82%; padding: 8px 14px; border-radius: 18px 18px 6px 18px;
+  background: var(--arc-fill); color: var(--arc-ink); white-space: pre-wrap;
+}
+.arc-assistant-box .arc-assistant-msg.is-assistant { align-self: flex-start; max-width: 92%; padding: 8px 14px; border-radius: 18px 18px 18px 6px; background: color-mix(in srgb, var(--app-text) 7%, transparent); }
+.arc-assistant-msg.is-info { color: var(--app-muted); font-size: var(--font-sm); }
+.arc-assistant-msg.is-error { color: var(--app-error); font-size: var(--font-sm); }
+.arc-assistant-msg pre { margin: var(--space-xs) 0; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--app-canvas) 70%, transparent); overflow-x: auto; font-family: var(--font-code); font-size: var(--font-sm); }
+.arc-assistant-msg code { font-family: var(--font-code); font-size: 0.95em; }
+.arc-assistant-row { display: flex; align-items: center; gap: 6px; color: var(--app-muted); font-size: var(--font-sm); }
+.arc-assistant-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex: none; animation: arc-assistant-dot 1s ease-in-out infinite; }
+.arc-assistant-card { border-radius: 16px; background: var(--app-surface); padding: 12px; display: flex; flex-direction: column; gap: var(--space-sm); cursor: default; min-width: min(260px, 100%); box-sizing: border-box; }
+.arc-assistant-card-title { font-weight: 600; }
+.arc-assistant-card-detail { color: var(--app-secondary); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-sm); }
+.arc-assistant-actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: flex-end; align-items: center; }
+.arc-assistant-diff { max-height: 200px; overflow: auto; padding: 6px 0; font-family: var(--font-code); font-size: var(--font-sm); }
+.arc-assistant-diff div { padding: 0 10px; white-space: pre; }
+.arc-assistant-diff .is-add { background: color-mix(in srgb, var(--app-success) 22%, transparent); }
+.arc-assistant-diff .is-remove { background: color-mix(in srgb, var(--app-error) 22%, transparent); }
+.arc-assistant-check { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--font-sm); }
+.arc-assistant-composer { display: flex; align-items: flex-end; gap: 8px; padding: 8px 8px 8px 16px; }
+.arc-assistant-input {
+  flex: 1; min-width: 0; min-height: 34px; max-height: 140px; resize: none; overflow-x: hidden; padding: 7px 0;
+  border: none; background: transparent; color: var(--app-text); font: inherit; line-height: var(--leading-normal); outline: none;
+}
+.arc-assistant-input::placeholder { color: var(--app-muted); }
+.arc-assistant-send {
+  flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border: none; border-radius: 50%;
+  background: var(--arc-fill); color: var(--arc-ink); cursor: pointer;
+  transition: transform 220ms var(--arc-spring), opacity 160ms ease;
+}
+.arc-assistant-send:hover { transform: scale(1.08); }
+.arc-assistant-send:active { transform: scale(0.94); }
+.arc-assistant-send:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: 2px; }
+.arc-assistant-send.is-empty { opacity: 0.35; transform: scale(0.9); }
+.arc-assistant-field-input {
+  min-height: var(--control-height-md); padding: 0 10px; border-radius: 12px; border: 1px solid var(--app-border);
+  background: var(--app-input); color: var(--app-text); font: inherit;
+}
+.arc-assistant-field-input:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: -1px; }
+.arc-assistant-listening { padding: 10px 16px 0; color: var(--app-secondary); font-size: var(--font-sm); }
+.arc-assistant-listening[hidden] { display: none; }
+
+.arc-assistant-panel { height: 100%; overflow: auto; background: var(--app-canvas); color: var(--app-text); font-family: var(--font-ui); font-size: var(--font-md); }
+.arc-assistant-panel-header {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: var(--space-sm); min-height: 48px; padding: 0 var(--space-xl);
+  background: var(--app-surface); border-bottom: 1px solid var(--app-border); box-sizing: border-box;
+}
+.arc-assistant-panel-header .arc-assistant-svg { color: var(--app-secondary); }
+.arc-assistant-panel-title { flex: 1; font-size: var(--font-lg); font-weight: 500; }
+.arc-assistant-panel-body { max-width: 760px; margin: 0 auto; padding: var(--space-2xl) var(--space-xl) var(--space-3xl); box-sizing: border-box; }
+.arc-assistant-section-head { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md); }
+.arc-assistant-section-head .settings-section-title { flex: 1; margin: 0; }
+.arc-assistant-panel .settings-card { overflow: visible; }
+.arc-assistant-panel .settings-card > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.arc-assistant-panel .settings-card > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+.arc-assistant-panel .settings-row .theme-color-popover { left: auto; right: 0; z-index: var(--z-popover); }
+.arc-assistant-size { display: flex; align-items: center; gap: var(--space-sm); width: 100%; }
+.arc-assistant-size input { flex: 1; }
+.arc-assistant-size output { min-width: 3ch; text-align: right; color: var(--app-secondary); font-variant-numeric: tabular-nums; }
+.plugin-view-host:has(> .arc-assistant-panel) { padding: 0; overflow: hidden; }
+.arc-assistant-settings { margin-top: var(--space-3xl); }
+.arc-assistant-chat-row { cursor: pointer; }
+.arc-assistant-chat-row:hover { background: var(--app-hover); }
+.arc-assistant-chat-row:focus-visible { outline: 2px solid var(--app-focus-ring); outline-offset: -2px; }
+.arc-assistant-chat-row.is-active .settings-row-title::after { content: " · Active"; color: var(--app-accent); font-weight: 400; }
+.arc-assistant-chat-row .settings-row-control { width: auto; }
+.arc-assistant-empty { padding: var(--space-xl); color: var(--app-muted); text-align: center; }
+.arc-assistant-control { display: flex; justify-content: flex-end; gap: var(--space-sm); width: 100%; }
+.arc-assistant-control .arc-select { width: 100%; }
+.arc-assistant-picker { display: inline-flex; justify-content: flex-end; min-width: 0; max-width: 100%; }
+.arc-assistant-picker-trigger {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 230px; min-width: 0; height: 28px; padding: 0 8px;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--app-secondary);
+  font: inherit; font-size: var(--font-md); font-weight: 400; cursor: pointer;
+}
+.arc-assistant-picker-trigger:hover, .arc-assistant-picker-trigger[aria-expanded="true"] { border-color: var(--app-border); background: var(--app-raised); color: var(--app-text); }
+.arc-assistant-picker-trigger > span:last-child { max-width: 180px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-assistant-picker-trigger > svg, .arc-assistant-picker-providers button svg { flex: 0 0 auto; }
+.arc-assistant-picker-glyph { display: inline-flex; flex: 0 0 auto; }
+.arc-assistant-picker-popover {
+  position: fixed; z-index: var(--z-popover); display: grid; grid-template-columns: minmax(0, 1fr) 190px;
+  border: 1px solid var(--app-border); border-radius: 10px; background: var(--app-raised);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55); overflow: hidden; box-sizing: border-box;
+}
+.arc-assistant-picker-popover[hidden] { display: none; }
+.arc-assistant-picker-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 8px; overflow: hidden; }
+.arc-assistant-picker-search {
+  flex: 0 0 32px; display: flex; align-items: center; gap: 8px; padding: 0 8px;
+  border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-surface); color: var(--app-muted);
+}
+.arc-assistant-picker-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--app-text); font: inherit; font-size: var(--font-md); outline: none; }
+.arc-assistant-picker-list { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; display: flex; flex-direction: column; gap: 2px; }
+.arc-assistant-picker-option {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--app-text); text-align: left; font: inherit; font-size: var(--font-md); cursor: pointer;
+}
+.arc-assistant-picker-option:hover, .arc-assistant-picker-option.selected { background: var(--app-selected); }
+.arc-assistant-picker-option > span:first-child { display: flex; align-items: baseline; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-assistant-picker-option small { color: var(--app-muted); font-size: var(--font-xs); }
+.arc-assistant-picker-empty { margin: 4px 0; padding: 8px; color: var(--app-muted); font-size: var(--font-sm); }
+.arc-assistant-picker-providers { min-width: 0; padding: 8px; border-left: 1px solid var(--app-border); overflow-y: auto; box-sizing: border-box; }
+.arc-assistant-picker-providers h4 { margin: 2px 0 8px; font-size: var(--font-sm); font-weight: 500; color: var(--app-secondary); }
+.arc-assistant-picker-providers button {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--app-secondary); text-align: left; font: inherit; font-size: var(--font-md); cursor: pointer;
+}
+.arc-assistant-picker-providers button:hover, .arc-assistant-picker-providers button.selected { background: var(--app-selected); color: var(--app-text); }
+.arc-assistant-picker-providers button > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arc-assistant-svg { display: inline-flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  .arc-assistant-shell, .arc-assistant-eye, .arc-assistant-eyes, .arc-assistant-ring, .arc-assistant-bubble, .arc-assistant-box, .arc-assistant-typing span, .arc-assistant-dot, .arc-assistant-send, .arc-assistant-capri, .arc-assistant-capri-strip { animation: none !important; transition: none !important; }
+  .arc-assistant-robot[data-mood="listen"] .arc-assistant-ring { opacity: 1; }
+}

@@ -1,12 +1,12 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T07:34:50.525Z",
+  "generatedAt": "2026-12-22T07:44:42.173Z",
   "plugins": [
     {
       "id": "arc-assistant",
       "type": "plugin",
       "name": "Arc Assistant",
-      "version": "0.9.0",
+      "version": "0.9.1",
       "description": "A floating assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider. Robot by default, or switch to the Capri skin.",
       "author": "Arc",
       "repository": "https://github.com/TibeDev/arc-marketplace",
@@ -15,6 +15,11 @@
         "path": "plugins/arc-assistant"
       },
       "files": [
+        {
+          "path": "capri.js",
+          "size": 1436,
+          "sha256": "2b1cf5ea414c2f959d531f4715a33f5985398bf09c13f36b66064cfb3d36df77"
+        },
         {
           "path": "capri/CREDITS.txt",
           "size": 856,
@@ -61,19 +66,29 @@
           "sha256": "68d8cc71cde4a240447f190136a075e10ef6f71520015cdee8ceefc202b2aebd"
         },
         {
+          "path": "helpers.js",
+          "size": 17787,
+          "sha256": "281111d280f16c07a3c6e16f975e8f0641fc6a423af878b1ec2f7fbb52ba1599"
+        },
+        {
           "path": "icon.svg",
           "size": 395,
           "sha256": "0f693bb5d30e267a0934911e8b25dc89c4096660b1e5bfae824dfc11be342bb8"
         },
         {
           "path": "main.js",
-          "size": 165906,
-          "sha256": "794150ba8b52d9e91662e0a559b1351c6ee90ba6ae09ae3fab2e4113c2839112"
+          "size": 120135,
+          "sha256": "973b98b669d3dae66f2892d6f421042947c6f8abcf6a4c754aaf570a94179941"
         },
         {
           "path": "plugin.json",
           "size": 461,
-          "sha256": "6d4062434abd641b285842310d3340b5d1e0fe9477ccf3abf471d380a77280fe"
+          "sha256": "edd8ee6879cbc2a1ecfd01fbf7312e7fd695247bfa12040569ced42f79cc5d81"
+        },
+        {
+          "path": "styles.css",
+          "size": 27835,
+          "sha256": "7b2c90586fbea5364d9a41b4c9acee47d3034f61b70db49c29bb4bd15d3ec6c9"
         }
       ],
       "tags": [
@@ -285,7 +300,7 @@
       "id": "discord",
       "type": "plugin",
       "name": "Discord Agents",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Turn Discord server channels into Arc Agents chats with two-way sync between Discord and the desktop.",
       "source": {
         "kind": "marketplace",
@@ -293,24 +308,34 @@
       },
       "files": [
         {
+          "path": "helpers.js",
+          "size": 5022,
+          "sha256": "adc5d662e74528e5264b3aa6e552ab77d4da7f59a472c01538a71a7b253a9244"
+        },
+        {
           "path": "icon.svg",
           "size": 289,
           "sha256": "68ccf52fa3cb6cb1d2069b3189e72094c799f53efaeb2d4573a2feffe0f2823a"
         },
         {
           "path": "main.js",
-          "size": 94649,
-          "sha256": "16123009cbb96ea878c73586cb7330350835e8310d9a86c09256011a72dc333e"
+          "size": 77712,
+          "sha256": "66377e09750f4a02769238c1951f680b6e982335b03218b9698ecc629a966fb1"
         },
         {
           "path": "plugin.json",
           "size": 306,
-          "sha256": "bb232613872b0cd3ff337271b16b3fceab078658902388af1823418d4f270ae8"
+          "sha256": "b9b463c5fdec3ed3fcad543473a1e9bfdbfcb6f9de54d5eda7003777f1aef8ef"
         },
         {
           "path": "relay.mjs",
           "size": 55735,
           "sha256": "afde331519a597d12ccf2e068ddc34468cd9a17d10672f1247d10a7c41bb46fe"
+        },
+        {
+          "path": "styles.css",
+          "size": 12441,
+          "sha256": "c08e58872114fa709d02ecf0a2929752a2edd41bec0eaacf641fd0945c699f9d"
         }
       ],
       "tags": [
@@ -431,7 +456,7 @@
       "id": "media-controls",
       "type": "plugin",
       "name": "Media controls",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "description": "Floating MPRIS media controls with previous, play/pause, next, and player switching.",
       "source": {
         "kind": "marketplace",
@@ -445,13 +470,18 @@
         },
         {
           "path": "main.js",
-          "size": 23241,
-          "sha256": "07bcc3bd825978899da50bc5b07f0c32ce6436bf86d9734ec66463a5a4e062eb"
+          "size": 18985,
+          "sha256": "d600fbeef9881b16cc71e0fdbb015c26698ff70910f22743cf4cadee8217c918"
         },
         {
           "path": "plugin.json",
           "size": 271,
-          "sha256": "c05291866b030bc0143cc39295589aa65e313ad85adc8d160b94ee5f21025740"
+          "sha256": "b97add11b810b5660267fc7a239ef246fecf6fa28bc2e0657b24eebfb574eeee"
+        },
+        {
+          "path": "styles.css",
+          "size": 4188,
+          "sha256": "a4e8f1e721b8c18d3e4a4f674898c402e63361b00e751a9aa8fedb2b557cdc06"
         }
       ],
       "tags": [

@@ -1,7 +1,7 @@
 {
   "id": "arc-assistant",
   "name": "Arc Assistant",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "A floating assistant that answers questions, explains and edits code, listens to speech, and controls Arc through your Agents provider. Robot by default, or switch to the Capri skin.",
   "main": "main.js",
   "author": "Arc",
