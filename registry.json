@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T01:11:05.999Z",
+  "generatedAt": "2026-12-29T01:23:10.020Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -141,14 +141,14 @@
       "id": "arc-nife",
       "type": "plugin",
       "name": "Nife",
-      "version": "0.2.3",
+      "version": "0.2.4",
       "description": "Write, compile, run, debug, and build Neat UI apps for Nife in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, watches, and a drag-and-drop XML/CSS UI editor.",
       "author": "DauphinDM",
       "repository": "https://github.com/DauphinDM/arc-nife",
       "source": {
         "kind": "github",
         "repository": "DauphinDM/arc-nife",
-        "ref": "d3dc171d3642e4ab9b3cf80aba58adbb8df3a9bf",
+        "ref": "25c5c85af7ab085da69f0c16c5ed25d57616fc48",
         "path": "plugin"
       },
       "files": [
@@ -199,13 +199,13 @@
         },
         {
           "path": "nife-neat.js",
-          "size": 99684,
-          "sha256": "ac2276bd25ca6d784e7ded3286e1cc2a236bb7e393cea3457c00ff6fd8b35984"
+          "size": 108073,
+          "sha256": "0b0cf270136c98e44ef16639918e84e94bbd7639b222929a6c9d4a8b833dfe39"
         },
         {
           "path": "nife-templates.js",
-          "size": 62365,
-          "sha256": "06bdd1303695c24e10fc40ec1c494f7e8f3f14dd4cd707d1e1c400c37ab5d3be"
+          "size": 60406,
+          "sha256": "ad0a679d06c597afc72bb0019ce3adbe51a0df0b488d60e3658f8bfe1ac174b7"
         },
         {
           "path": "nife-workspace.js",
@@ -215,7 +215,7 @@
         {
           "path": "plugin.json",
           "size": 483,
-          "sha256": "028eaeffe445c5b63069da14730bfe2b80336c3d854c6141fa5d5194cce8e837"
+          "sha256": "de4b9126322ca200a9617d22cdf978907308948a6866b61b33b0e47bf0aa98a1"
         },
         {
           "path": "templates.css",
