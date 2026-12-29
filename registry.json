@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T07:51:40.228Z",
+  "generatedAt": "2026-12-29T00:38:12.885Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -141,14 +141,14 @@
       "id": "arc-nife",
       "type": "plugin",
       "name": "Nife",
-      "version": "0.2.0",
-      "description": "Write, compile, run, and debug Nife programs in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, and watches.",
+      "version": "0.2.1",
+      "description": "Write, compile, run, debug, and build Neat UI apps for Nife in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, watches, and a drag-and-drop XML/CSS UI editor.",
       "author": "DauphinDM",
       "repository": "https://github.com/DauphinDM/arc-nife",
       "source": {
         "kind": "github",
         "repository": "DauphinDM/arc-nife",
-        "ref": "9ceaf801688804ee6ddac069927ffa7fac0c7f9d",
+        "ref": "1840d3b25f2a2c74772387d243346482e07a67d5",
         "path": "plugin"
       },
       "files": [
@@ -164,13 +164,13 @@
         },
         {
           "path": "main.js",
-          "size": 694,
-          "sha256": "0d2659639d922c8ee69b64c801407d8eac95aff7c9df49906fd6401baf010358"
+          "size": 747,
+          "sha256": "3a0f7900abb1e35a0a7373550ed8e4d9eb62aa346967e1a1c6439963916850ed"
         },
         {
           "path": "nife-activate.js",
-          "size": 33009,
-          "sha256": "880731516ea5e165da06c5360aab95d765a0dcaad8f9ed8bc994f27423272e8b"
+          "size": 33611,
+          "sha256": "feb2608ce9adf0f1bc74763a96937b7e4eef28904c8dfd08045a1fc2c38efbc7"
         },
         {
           "path": "nife-core.js",
@@ -198,6 +198,11 @@
           "sha256": "eb3c9232888f04ffe25e8d7c794618660d7a652a7ac55c6537406a107a3d2b7c"
         },
         {
+          "path": "nife-neat.js",
+          "size": 71770,
+          "sha256": "39e67df03525385eaf3a128561c96c6208fc6ed3395911def85dbc18b61878c4"
+        },
+        {
           "path": "nife-templates.js",
           "size": 59154,
           "sha256": "837b15bb4ffc49aeeab84be74db71f902972991862ff2303352e5c9954509f18"
@@ -209,8 +214,8 @@
         },
         {
           "path": "plugin.json",
-          "size": 433,
-          "sha256": "e646dca348dd1b21987fff4035ab6ecd98580932893aea3260b5621e774f7b7a"
+          "size": 483,
+          "sha256": "af034316b6b82c553b17a6e413a995bbd55c90178916d67a27774313a0f32eee"
         },
         {
           "path": "templates.css",
