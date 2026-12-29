@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T03:10:00.235Z",
+  "generatedAt": "2026-12-29T03:18:15.166Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -148,7 +148,7 @@
       "source": {
         "kind": "github",
         "repository": "DauphinDM/arc-nife",
-        "ref": "1b4ce9d997f7a5365da3f1ec3faa4dddbba0333a",
+        "ref": "eeda6a784c61943747634b43f56bd8243f4de1a2",
         "path": "plugin"
       },
       "files": [
@@ -169,8 +169,8 @@
         },
         {
           "path": "nife-activate.js",
-          "size": 46502,
-          "sha256": "2f7aaf3cceebbe5e5a861729982572704674743419bdf1c964cb22537186b23e"
+          "size": 46302,
+          "sha256": "6666463531bb20241f24b2f49e835a9daa1b188da2732dd8f0ea70d6c3d3e496"
         },
         {
           "path": "nife-core.js",
@@ -189,8 +189,8 @@
         },
         {
           "path": "nife-formatter.js",
-          "size": 42188,
-          "sha256": "1b02eac7d8814ef7799cd03bec6e782cb19963cb4c1e131bafe29fa0733b6b1b"
+          "size": 42135,
+          "sha256": "ee319360032c914031cd9a94b1e37dac807d5157c5d104359fd9473dff4a8cbb"
         },
         {
           "path": "nife-interpreter.js",
