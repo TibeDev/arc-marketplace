@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T01:23:10.020Z",
+  "generatedAt": "2026-12-29T01:37:11.689Z",
   "plugins": [
     {
       "id": "arc-assistant",
@@ -141,14 +141,14 @@
       "id": "arc-nife",
       "type": "plugin",
       "name": "Nife",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "description": "Write, compile, run, debug, and build Neat UI apps for Nife in Arc with syntax highlighting, IntelliSense, diagnostics, breakpoints, stepping, locals, watches, and a drag-and-drop XML/CSS UI editor.",
       "author": "DauphinDM",
       "repository": "https://github.com/DauphinDM/arc-nife",
       "source": {
         "kind": "github",
         "repository": "DauphinDM/arc-nife",
-        "ref": "25c5c85af7ab085da69f0c16c5ed25d57616fc48",
+        "ref": "33ca54fcc6767590f7adbba88791d7bdad7a2e38",
         "path": "plugin"
       },
       "files": [
@@ -169,8 +169,8 @@
         },
         {
           "path": "nife-activate.js",
-          "size": 35744,
-          "sha256": "222d0beaf7c7e01254cb8c521cfad3e32fedbd8e8ea2ef629db6ce1949d932f9"
+          "size": 35950,
+          "sha256": "c7d56cb0b9c11b22762e331db796c8fd19d6accf081d8ffa2bc24d64ec449185"
         },
         {
           "path": "nife-core.js",
@@ -199,13 +199,13 @@
         },
         {
           "path": "nife-neat.js",
-          "size": 108073,
-          "sha256": "0b0cf270136c98e44ef16639918e84e94bbd7639b222929a6c9d4a8b833dfe39"
+          "size": 113912,
+          "sha256": "4256db20fe9f265107223c90bdde57deb53c80fa71d9a4a422f5cbd089b1b656"
         },
         {
           "path": "nife-templates.js",
-          "size": 60406,
-          "sha256": "ad0a679d06c597afc72bb0019ce3adbe51a0df0b488d60e3658f8bfe1ac174b7"
+          "size": 60648,
+          "sha256": "a494322b44e4ef96a964493d2e8492b8edc9a712377ca3e4b76d89642099914b"
         },
         {
           "path": "nife-workspace.js",
@@ -215,7 +215,7 @@
         {
           "path": "plugin.json",
           "size": 483,
-          "sha256": "de4b9126322ca200a9617d22cdf978907308948a6866b61b33b0e47bf0aa98a1"
+          "sha256": "d07387b16126ccee17cb55f1cb1edf8c34405a96872a074dd554cf5e4969e156"
         },
         {
           "path": "templates.css",
